@@ -227,6 +227,7 @@ const Interview = {
   capture(persist=true) {
     if (!this.enabled || !this.ready || this.preparing || this.error) return;
     S.role=this.role;S.panel=false;S.marks=false;
+    if (['cancelOffer','deadline','refusal','estaff'].includes(S.modal?.k)) S.modal=null;
     this.entries[S.preset]={state:S,ticks};this.selected=S.preset;
     if (!persist) return;
     try { localStorage.setItem(this.key,JSON.stringify({version:this.version,role:this.role,selected:this.selected,baseTime:this.baseTime,entries:this.entries},(key,value)=>typeof File!=='undefined' && value instanceof File ? {name:value.name,size:value.size,type:value.type} : value)); this.storageError=false; }
@@ -337,12 +338,6 @@ const Interview = {
       return `<button class="row interview-row" data-a="candidateSelect" data-v="${preset}" ${preset===S.preset?'aria-current="true"':''} aria-label="Открыть оффер: ${esc(state.req.candidate)}"><span class="ic" style="width:48px;height:48px"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiB2aWV3Qm94PSIwIDAgNDggNDgiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJTdGF0dXMiIGNsaXAtcGF0aD0idXJsKCNjbGlwMF8wXzE4NikiPgo8cGF0aCBpZD0iTWFzayIgZD0iTTI0IDQ4QzM3LjI1NDggNDggNDggMzcuMjU0OCA0OCAyNEM0OCAxMC43NDUyIDM3LjI1NDggMCAyNCAwQzEwLjc0NTIgMCAwIDEwLjc0NTIgMCAyNEMwIDM3LjI1NDggMTAuNzQ1MiA0OCAyNCA0OFoiIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsPSIjRUNGM0ZGIi8+CjxnIGlkPSJPVFAtaWNvbi0yNHgyNC10aW1lLWNsb2NrLWNpcmNsZSI+CjxwYXRoIGlkPSJWZWN0b3IiIGQ9Ik0yNCAyMy45Mjc3VjIwLjI1TTI0IDI0TDI4LjY4NyAyOC42ODhNMjQgMzQuNUMyOS43OTkgMzQuNSAzNC41IDI5Ljc5OSAzNC41IDI0QzM0LjUgMTguMjAxIDI5Ljc5OSAxMy41IDI0IDEzLjVDMTguMjAxIDEzLjUgMTMuNSAxOC4yMDEgMTMuNSAyNEMxMy41IDI5Ljc5OSAxOC4yMDEgMzQuNSAyNCAzNC41WiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlPSIjNTM1NjVEIi8+CjwvZz4KPGNpcmNsZSBpZD0iRWxsaXBzZSAyMiIgY3g9IjQxIiBjeT0iNyIgcj0iNCIgZmlsbD0iI0EwNkVDNSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzBfMTg2Ij4KPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBmaWxsPSJ3aGl0ZSIvPgo8L2NsaXBQYXRoPgo8L2RlZnM+Cjwvc3ZnPgo=" alt="" width="48" height="48"></span><span class="candidate-row-copy"><b>${esc(state.req.candidate)}</b><small>${esc(PRESETS[preset].city)} · ${esc(PRESETS[preset].segment)}</small><small>${esc(ST[o.status])}</small></span><span>${esc(this.pending(entry)?'Сотрудник':who)}</span><span class="d">${due?dd(due):''}</span></button>`;
     }).join('');
   },
-  recActions() {
-    if(this.role!=='rec') return '';
-    const o=cur(),canNew=!ACTIVE.includes(o.status),canCancel=['forming','rework','approval'].includes(o.status);
-    if(!canNew && !canCancel)return '';
-    return `<section class="card"><details><summary>Действия в E-staff</summary><div class="acts" style="margin-top:24px">${canNew?'<button class="btn o" data-a="estaff" data-v="new">Создать новую версию оффера</button>':''}${canCancel?'<button class="btn o" data-a="m" data-v="cancelOffer">Отменить оффер</button>':''}</div></details></section>`;
-  },
   canEdit(el) {
     if(this.preparing)return true;
     const o=cur(),current=vw()===o;
@@ -359,13 +354,13 @@ const Interview = {
     if(action==='send')return this.role==='rec' && ['forming','rework'].includes(o.status);
     if(['edit','editSave','editCancel'].includes(action))return this.role==='rec' && current && o.status==='approval' && o.agreed;
     if(['delScan','demoScans','positionOpen','positionToggle','positionChoose'].includes(action))return this.role==='rec' && current && ['forming','rework'].includes(o.status);
-    if(['deadline','refusal','estaff'].includes(action))return this.role==='rec';
+    if(['deadline','refusal','estaff'].includes(action))return false;
     if(action==='m') {
       if(value==='back')return current && activeRole;
       if(value==='ask')return current && activeRole && ['cbr','cbm'].includes(this.role);
       if(value==='answer')return current && this.role==='hrbp' && !!openAsk(o);
       if(['recBack','sendCand','preview'].includes(value))return this.role==='rec' && current && o.status==='approval' && o.agreed;
-      if(value==='cancelOffer')return this.role==='rec' && ['forming','rework','approval'].includes(o.status);
+      if(['cancelOffer','deadline','refusal','estaff'].includes(value))return false;
       if(['hist','mail'].includes(value))return this.role==='rec';
     }
     return true;
