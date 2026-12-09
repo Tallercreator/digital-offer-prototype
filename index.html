@@ -50,6 +50,7 @@ h2{font:600 26px/32px var(--font)}h3{font:600 20px/26px var(--font)}
 .due{font:500 16px/20px var(--font);background:var(--g4);color:var(--chip);border-radius:8px;padding:3px 8px;white-space:nowrap}.grey .due{background:var(--tab)}.due.late{background:var(--warn);color:#8a2b0b}
 .tag{border:1px solid var(--ok-b);background:var(--ok);border-radius:8px;padding:3px 12px;white-space:nowrap;color:var(--black)}.tag.w{background:var(--warn);border-color:var(--warn-b)}.tag.g{background:var(--g3);border-color:var(--g300)}
 .cand{background:var(--g4);border-radius:16px;padding:24px;margin-top:16px}.cand>.hd{display:flex;gap:8px;align-items:center;width:100%;text-align:left}.cand>.hd b{flex:1;font:600 20px/26px var(--font)}
+.candidate-panel>.hd b{min-width:0}.candidate-body{padding-top:24px;min-width:0}.candidate-body[hidden]{display:none}.candidate-body>.view-card{--card-pad-inline:0px;--card-pad-block:0px;border:0;border-radius:0;padding:0;background:transparent}.candidate-body .view-actions{background:var(--g4);border-radius:0}.candidate-body>.grey{margin-top:0}.candidate-history{margin-top:24px}.candidate-cards>h2{margin:0}
 .grey{display:flex;flex-direction:column;gap:24px;margin-top:16px}
 .vers{display:flex;gap:8px;flex-wrap:wrap}.vers button{padding:6px 14px;border-radius:8px;background:var(--g3);font:600 16px/20px var(--font)}.vers button[aria-pressed=true]{background:var(--tab)}
 .grp{display:flex;flex-direction:column;gap:16px}.grp>h3{padding-top:8px}
@@ -119,8 +120,10 @@ html{scrollbar-gutter:stable}
 @media(max-width:640px){.bar .acts{width:100%}.bar .btn{flex:1}.pp{bottom:150px}}
 .es{display:flex;flex-direction:column;gap:16px}.steps{overflow-y:hidden}
 </style><style>.research{background:var(--g4)}.research-layout{display:grid;grid-template-columns:270px minmax(0,950px);gap:48px;max-width:1400px;padding:40px 32px;margin:auto}.research-nav{position:sticky;top:32px;align-self:start}.research-eyebrow{font-size:15px;line-height:20px;color:#666b74;margin-bottom:12px}.research-nav h1{font-size:26px;line-height:32px;font-weight:600}.research-nav nav{display:flex;flex-direction:column;gap:4px;margin:24px 0}.research-nav nav a{color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:10px}.research-nav nav a[aria-current=page]{background:var(--g300);font-weight:600}.research-nav nav a:hover{background:var(--g3)}.research-demo{font-size:16px}.research main{min-width:0}.research main>header h2{font-size:32px;line-height:38px}.research main>header>p:last-child{margin-top:12px;color:var(--chip)}.research-section{margin-top:32px;padding-top:32px;border-top:1px solid var(--g300)}.research-section>h3{font-size:22px;line-height:28px;margin-bottom:12px}.research-muted{color:var(--chip)}.research-candidate{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,320px);gap:24px;align-items:center;padding:24px;background:#fff;border:1px solid var(--g300);border-radius:16px;margin-top:16px}.research-candidate h4{margin:0;font-size:20px;line-height:26px;font-weight:600}.research-candidate p{margin-top:6px;font-size:16px;line-height:22px;color:#666b74}.research-candidate label{font-size:16px;line-height:22px;display:block;margin-bottom:8px}.research-unavailable{font-style:italic}.research-launch{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.research-launch a{display:inline-flex;align-items:center;text-decoration:none}.research-link-label{display:block;font-weight:600;margin-bottom:8px}.research-url-row{display:flex;gap:12px}.research-url-row input{min-width:0}.research-url-row button{flex-shrink:0}#research-status{min-height:24px;margin-top:12px;color:var(--chip)}.research-tools{margin-top:20px}.research-tools summary{cursor:pointer;font-weight:600}.research-tools p{margin-top:12px;color:var(--chip)}.research-notes ul{padding-left:24px}.research-notes li{margin-bottom:8px}.research-notes p{margin-top:16px;color:var(--chip);font-size:16px;line-height:22px}.research-skip{position:absolute;top:-80px;left:20px;z-index:10;background:#fff;padding:12px}.research-skip:focus{top:12px}@media(max-width:900px){.research-layout{grid-template-columns:1fr;padding:24px 20px;gap:32px}.research-nav{position:static}.research-nav nav{flex-direction:row;flex-wrap:wrap;gap:4px}.research-candidate{grid-template-columns:1fr;gap:16px}}@media(max-width:640px){.research-url-row{flex-direction:column}.research-candidate{padding:20px}.research main>header h2{font-size:28px;line-height:34px}}
+
+.research-person+.research-person{margin-top:20px}
 </style></head>
-<body class="research" data-prototype="offer-prototype.html"><a class="research-skip" href="#research-main">Перейти к настройкам</a><div class="research-layout"><aside class="research-nav"><p class="research-eyebrow">Цифровой оффер</p><h1>Подготовка интервью</h1><nav id="research-roles" aria-label="Выбрать роль"></nav><a class="research-demo" href="offer-prototype.html">Общий прототип</a></aside><main id="research-main"><header><p class="research-eyebrow">Пульт исследователя</p><h2 id="research-role-title"></h2><p id="research-role-description"></p></header><section class="research-section" aria-labelledby="research-candidates-title"><h3 id="research-candidates-title">Три текущих кандидата</h3><p class="research-muted">Выбери, в каком состоянии участник увидит каждый доступный ему оффер. Формулировки заданий в прототип не добавляются.</p><div id="research-candidates"></div></section><section class="research-section" aria-labelledby="research-session-title"><h3 id="research-session-title">Отдельный запуск участника</h3><p class="research-muted">Новая ссылка начинает независимое интервью. Повторное открытие той же ссылки в том же браузере продолжает сохранённую работу. После изменения начальных состояний создаётся новая ссылка.</p><div class="research-launch"><button class="btn" id="research-new" type="button">Создать новую ссылку</button><a class="btn o" id="research-open" target="_blank" rel="noopener" href="offer-prototype.html">Открыть участнику</a></div><label class="research-link-label" for="research-url">Ссылка участника</label><div class="research-url-row"><input id="research-url" class="inp" readonly spellcheck="false"><button class="btn o" id="research-copy" type="button">Скопировать</button></div><p id="research-status" role="status" aria-live="polite"></p><details class="research-tools"><summary>Возврат к исходному состоянию</summary><p>«Создать новую ссылку» заново подготавливает все доступные кандидаты для выбранной роли. Чтобы начать заново одного кандидата, открой новую ссылку и выбери его в списке. Результаты прежнего запуска сохраняются по прежней ссылке в браузере участника.</p></details></section><section class="research-section research-notes" aria-labelledby="research-notes-title"><h3 id="research-notes-title">Что увидит участник</h3><ul><li>Свою роль и доступных ей кандидатов, без выбора чужой роли и служебной панели.</li><li>Содержательные условия, комментарии и историю для выбранного состояния.</li><li>Действия своего этапа. После решения участник остаётся в своей роли.</li><li>Прогресс сохраняется отдельно для каждого кандидата и запуска в текущем браузере.</li></ul><p>Для дистанционного интервью разместите оба HTML-файла в одном веб-каталоге и передавайте получившуюся веб-ссылку. Локальная ссылка работает на компьютере, где лежит файл.</p><p>Загруженные документы в текущем прототипе представлены именами и размерами; просмотр содержимого и экспорт результатов интервью в этот режим не входят.</p></section></main></div><script>// Демо-данные. Люди, подразделения и суммы вымышлены.
+<body class="research" data-prototype="offer-prototype.html"><a class="research-skip" href="#research-main">Перейти к настройкам</a><div class="research-layout"><aside class="research-nav"><p class="research-eyebrow">Цифровой оффер</p><h1>Подготовка интервью</h1><nav id="research-roles" aria-label="Выбрать роль"></nav><a class="research-demo" href="offer-prototype.html">Общий прототип</a></aside><main id="research-main"><header><p class="research-eyebrow">Пульт исследователя</p><h2 id="research-role-title"></h2><p id="research-role-description"></p></header><section class="research-section" aria-labelledby="research-candidates-title"><h3 id="research-candidates-title">Заявки и кандидаты</h3><p class="research-muted">В каждой из трёх заявок по два кандидата. Выбери начальное состояние каждого доступного оффера. Формулировки заданий в прототип не добавляются.</p><div id="research-candidates"></div></section><section class="research-section" aria-labelledby="research-session-title"><h3 id="research-session-title">Отдельный запуск участника</h3><p class="research-muted">Новая ссылка начинает независимое интервью. Повторное открытие той же ссылки в том же браузере продолжает сохранённую работу. После изменения начальных состояний создаётся новая ссылка.</p><div class="research-launch"><button class="btn" id="research-new" type="button">Создать новую ссылку</button><a class="btn o" id="research-open" target="_blank" rel="noopener" href="offer-prototype.html">Открыть участнику</a></div><label class="research-link-label" for="research-url">Ссылка участника</label><div class="research-url-row"><input id="research-url" class="inp" readonly spellcheck="false"><button class="btn o" id="research-copy" type="button">Скопировать</button></div><p id="research-status" role="status" aria-live="polite"></p><details class="research-tools"><summary>Возврат к исходному состоянию</summary><p>«Создать новую ссылку» заново подготавливает все доступные кандидаты для выбранной роли. Чтобы начать заново одного кандидата, открой новую ссылку и раскрой его карточку внутри нужной заявки. Результаты прежнего запуска сохраняются по прежней ссылке в браузере участника.</p></details></section><section class="research-section research-notes" aria-labelledby="research-notes-title"><h3 id="research-notes-title">Что увидит участник</h3><ul><li>Свою роль, список должностей и несколько свёрнутых карточек кандидатов внутри каждой заявки, без выбора чужой роли и служебной панели.</li><li>Содержательные условия, комментарии и историю для выбранного состояния.</li><li>Действия своего этапа. После решения участник остаётся в своей роли.</li><li>Прогресс сохраняется отдельно для каждого кандидата и запуска в текущем браузере.</li></ul><p>Для дистанционного интервью разместите оба HTML-файла в одном веб-каталоге и передавайте получившуюся веб-ссылку. Локальная ссылка работает на компьютере, где лежит файл.</p><p>Загруженные документы в текущем прототипе представлены именами и размерами; просмотр содержимого и экспорт результатов интервью в этот режим не входят.</p></section></main></div><script>// Демо-данные. Люди, подразделения и суммы вымышлены.
 const TODAY = new Date(2026, 10, 25, 11, 40);
 const ROLES = {
   rec:{t:'Ответственный рекрутер',p:'Осипова Дарья Игоревна'},
@@ -185,6 +188,7 @@ const PRESETS = {
   full:{requestType:'Новая позиция',openingReason:'Позиция в бюджете',openingComment:'Открытие позиции руководителя в Сургуте.',t:'3. Сургут · SMT',candidate:'Иванов Иван Иванович',segment:'SMT',smtPosition:true,mass:false,smt:true,dep:'d4',pos:'p8',city:'Сургут',temp:null},
   conf:{t:'Конфиденциальная позиция',conf:true,mass:false,smt:false,dep:'d1',pos:'p2',city:'Москва',temp:null},
 };
+const ADDITIONAL_CANDIDATES = {short:'Петрова Анна Сергеевна',mass:'Смирнов Алексей Андреевич',full:'Морозова Елена Викторовна'};
 const ESTAFF_BAD = 'В карточке кандидата уже есть оффер в работе';
 </script><script>'use strict';
 /* Подготовленные независимые входы. Состояния задаёт исследователь, задания — устно. */
@@ -210,6 +214,19 @@ const Interview = {
     if (['cbr','cbm'].includes(role)) return ['review','repeat','question','answered','completed'];
     return ['review','repeat','completed'];
   },
+  secondaryDefault(role, preset, primary = this.defaults[role]?.[preset]) {
+    const choices=this.states(role,preset);
+    const preferred=role==='rec' ? {short:'agreed',mass:'forming',full:'rework'}[preset] : primary==='observer'?'observer':primary==='review'?'repeat':'review';
+    return choices.includes(preferred)?preferred:choices[0];
+  },
+  people(entry = this.entries[S.preset]) {
+    if(!entry)return [];
+    return [{id:'c1',state:entry.state,ticks:entry.ticks},...Object.entries(entry.others || {}).map(([id,person])=>({id,...person}))];
+  },
+  syncRequest(entry, request) {
+    const {candidate,...shared}=request;entry.request=this.pack(shared);
+    for(const person of this.people(entry))person.state.req={...this.pack(shared),candidate:person.state.req.candidate};
+  },
   configure() {
     const params = new URLSearchParams(location.search);
     if (params.get('mode')!=='interview') return;
@@ -223,6 +240,11 @@ const Interview = {
       return [p,options.includes(requested)?requested:this.defaults[this.role][p]];
     }));
     this.key=`offer-interview-v${this.version}:${this.session}:${this.role}:${Object.entries(this.config).map(([p,s])=>p+'='+s).join('&')}`;
+    this.secondaryConfig=Object.fromEntries(Object.entries(this.config).map(([preset,primary])=>{
+      const requested=params.get(preset+'2'),choices=this.states(this.role,preset);
+      return [preset,choices.includes(requested)?requested:this.secondaryDefault(this.role,preset,primary)];
+    }));
+    if(Object.keys(this.config).some(p=>params.has(p+'2')))this.key+=':'+Object.entries(this.secondaryConfig).map(([p,state])=>p+'2='+state).join('&');
   },
   pack(state) {
     return JSON.parse(JSON.stringify(state, (key,value)=>typeof File!=='undefined' && value instanceof File ? {name:value.name,size:value.size,type:value.type} : value));
@@ -231,40 +253,48 @@ const Interview = {
     if (!this.enabled || !this.ready || this.preparing || this.error) return;
     S.role=this.role;S.panel=false;S.marks=false;
     if (['cancelOffer','deadline','refusal','estaff'].includes(S.modal?.k)) S.modal=null;
-    this.entries[S.preset]={state:S,ticks};this.selected=S.preset;
+    const entry=this.entries[S.preset] || {active:'c1',open:null,others:{}};
+    if(entry.active && entry.active!=='c1')entry.others[entry.active]={state:S,ticks};
+    else {entry.state=S;entry.ticks=ticks;entry.active='c1';}
+    this.entries[S.preset]=entry;this.selected=S.preset;this.syncRequest(entry,S.req);
     if (!persist) return;
     try { localStorage.setItem(this.key,JSON.stringify({version:this.version,role:this.role,selected:this.selected,baseTime:this.baseTime,entries:this.entries},(key,value)=>typeof File!=='undefined' && value instanceof File ? {name:value.name,size:value.size,type:value.type} : value)); this.storageError=false; }
     catch { this.storageError=true; }
     const warning=document.getElementById('interview-storage-status');if(warning)warning.hidden=!this.storageError;
   },
+  validPerson(person,preset,name) {
+    const state=person?.state;
+    return state?.preset===preset && state.role===this.role && state.req?.candidate===name && state.req.dep===PRESETS[preset].dep && state.req.pos===PRESETS[preset].pos && Array.isArray(state.offers) && state.offers.length>0 && state.offers.every(o=>o.f && Array.isArray(o.f.scans) && Array.isArray(o.stages) && Array.isArray(o.qa) && Array.isArray(o.log) && Array.isArray(o.sts) && Object.hasOwn(ST,o.status)) && Number.isFinite(person.ticks) && Array.isArray(state.notes) && Array.isArray(state.mail) && state.errs && state.seen && Array.isArray(state.cand);
+  },
   validSaved(data) {
-    if (!data || data.version!==this.version || data.role!==this.role || !Number.isFinite(data.baseTime) || !data.entries) return false;
+    if(!data || data.version!==this.version || data.role!==this.role || !Number.isFinite(data.baseTime) || !data.entries)return false;
     const keys=Object.keys(this.config);
-    if (Object.keys(data.entries).length!==keys.length || !keys.includes(data.selected)) return false;
-    return keys.every(p=>{
-      const entry=data.entries[p], state=entry?.state;
-      return state?.preset===p && state.role===this.role && state.req?.candidate===PRESETS[p].candidate && state.req.dep===PRESETS[p].dep && state.req.pos===PRESETS[p].pos && Array.isArray(state.offers) && state.offers.length>0 && state.offers.every(o=>o.f && Array.isArray(o.stages) && Array.isArray(o.qa) && Array.isArray(o.log) && Array.isArray(o.sts) && Object.hasOwn(ST,o.status)) && Number.isFinite(entry.ticks) && Array.isArray(state.notes) && Array.isArray(state.mail) && state.errs && state.seen && Array.isArray(state.cand);
-    });
+    return Object.keys(data.entries).length===keys.length && keys.includes(data.selected) && keys.every(p=>this.validPerson(data.entries[p],p,PRESETS[p].candidate));
   },
   boot() {
-    if (this.error) { document.getElementById('root').innerHTML=`<main class="interview-error"><h1>Не удалось открыть интервью</h1><p>${esc(this.error)}</p></main>`;return; }
-    let saved;
-    try { const text=localStorage.getItem(this.key);if(text) saved=JSON.parse(text); } catch { this.storageError=true; }
-    if (this.validSaved(saved)) {
-      this.entries=saved.entries;this.baseTime=saved.baseTime;
-      const requested=location.hash.slice(1).split('/')[0];
-      this.selected=Object.hasOwn(this.entries,requested)?requested:saved.selected;
-      for (const entry of Object.values(this.entries)) { entry.state.panel=false;entry.state.marks=false;entry.state.role=this.role;entry.state.toast=null;entry.state.positionMenu=null; }
-    } else {
-      const day=new Date();day.setHours(11,40,0,0);this.baseTime=+day;
-      this.entries={};this.preparing=true;
-      for (const [preset,state] of Object.entries(this.config)) { this.seed(preset,state);this.entries[preset]={state:this.pack(S),ticks}; }
-      this.preparing=false;clearTimeout(toast.h);
-      const requested=location.hash.slice(1).split('/')[0];this.selected=Object.hasOwn(this.entries,requested)?requested:Object.keys(this.entries)[0];
+    if(this.error){document.getElementById('root').innerHTML=`<main class="interview-error"><h1>Не удалось открыть интервью</h1><p>${esc(this.error)}</p></main>`;return;}
+    let saved;try{const text=localStorage.getItem(this.key);if(text)saved=JSON.parse(text);}catch{this.storageError=true;}
+    const restored=this.validSaved(saved);
+    if(restored){this.entries=saved.entries;this.baseTime=saved.baseTime;}
+    else{const day=new Date();day.setHours(11,40,0,0);this.baseTime=+day;this.entries={};}
+    this.preparing=true;
+    for(const [preset,state] of Object.entries(this.config)){
+      let entry=this.entries[preset];
+      if(!entry){this.seed(preset,state);entry=this.entries[preset]={state:this.pack(S),ticks,active:'c1',open:null,others:{}};}
+      const extra=entry.others?.c2,validExtra=this.validPerson(extra,preset,ADDITIONAL_CANDIDATES[preset]);
+      if(!validExtra){this.seed(preset,this.secondaryConfig[preset],ADDITIONAL_CANDIDATES[preset]);entry.others={c2:{state:this.pack(S),ticks}};}
+      else entry.others={c2:extra};
+      if(!['c1','c2'].includes(entry.active))entry.active='c1';
+      if(!['c1','c2'].includes(entry.open))entry.open=null;
+      if(entry.open)entry.active=entry.open;
+      this.syncRequest(entry,entry.state.req);
+      for(const person of this.people(entry)){person.state.panel=false;person.state.marks=false;person.state.role=this.role;person.state.toast=null;person.state.positionMenu=null;}
     }
-    this.ready=true;S=this.entries[this.selected].state;ticks=this.entries[this.selected].ticks;
-    document.title=`${ROLES[this.role].t} — Цифровой оффер`;
-    this.capture();render();
+    this.preparing=false;clearTimeout(toast.h);
+    const requested=location.hash.slice(1).split('/')[0];this.selected=Object.hasOwn(this.entries,requested)?requested:restored?saved.selected:Object.keys(this.entries)[0];
+    const entry=this.entries[this.selected],person=this.people(entry).find(p=>p.id===entry.active);
+    this.ready=true;S=person.state;ticks=person.ticks;
+    document.title=`${ROLES[this.role].t} — Цифровой оффер`;this.capture();render();
   },
   walk(target, finish=false) {
     let guard=0;
@@ -276,8 +306,8 @@ const Interview = {
     }
     if (!finish && target && active(cur())?.r!==target) throw new Error(`Не удалось подготовить этап ${target}`);
   },
-  seed(preset,state) {
-    reset(preset);const o=cur();demoFill(o);
+  seed(preset,state,name = PRESETS[preset].candidate) {
+    reset(preset);S.req.candidate=name;const o=cur();demoFill(o);
     S.req.no={short:'2 956/11-2026',mass:'2 957/11-2026',full:'2 958/11-2026'}[preset];
     S.req.created=dd(addD(now(),-12));S.cand=[{d:+addD(now(),-10),t:'Интервью с заказчиком'},{d:+addD(now(),-7),t:'Проверка СБ пройдена'}];
     if(this.role==='benefits') { o.f.needCorr=true;o.f.corr='Проверьте возможность включить ДМС со стоматологией с первого месяца работы. Требуется подтверждение условий пакета.'; }
@@ -320,30 +350,61 @@ const Interview = {
     if(this.role!=='rec') { if(!seesOffer(this.role)) throw new Error(`Нет доступа к подготовленному офферу ${preset}/${this.role}/${state}`); }
   },
   select(preset) {
-    if(!Object.hasOwn(this.entries,preset)) return;
-    const tab=S.tab;this.capture();S=this.entries[preset].state;ticks=this.entries[preset].ticks;
-    S.tab=tab;S.full=false;S.modal=null;S.toast=null;S.positionMenu=null;S.role=this.role;this.selected=preset;
-    this.capture();goTop();
+    if(!Object.hasOwn(this.entries,preset))return;
+    const tab=S.tab;this.capture();const entry=this.entries[preset],person=this.people(entry).find(p=>p.id===entry.active);
+    S=person.state;ticks=person.ticks;S.tab=tab;S.full=false;S.modal=null;S.toast=null;S.positionMenu=null;S.role=this.role;
+    this.selected=preset;this.capture();goTop();
   },
-  pending(entry) {
-    const o=entry.state.offers.at(-1);if(!o)return false;
-    if(this.role==='rec') return ['forming','rework'].includes(o.status) || (o.status==='approval' && o.agreed);
+  toggleCandidate(id) {
+    const entry=this.entries[S.preset];if(!this.people(entry).some(p=>p.id===id))return;
+    const ui={tab:S.tab,full:S.full,reqOpen:S.reqOpen};this.capture();
+    const person=this.people(entry).find(p=>p.id===id);
+    const closing=entry.open===id;entry.active=id;entry.open=closing?null:id;
+    S=person.state;ticks=person.ticks;Object.assign(S,ui);S.role=this.role;S.modal=null;S.toast=null;S.positionMenu=null;
+    this.capture();render();
+  },
+  pendingPerson(person) {
+    const o=person.state.offers.at(-1);if(!o)return false;
+    if(this.role==='rec')return ['forming','rework'].includes(o.status)||(o.status==='approval'&&o.agreed);
     if(o.status!=='approval')return false;
-    const q=o.qa.find(q=>!q.ans);return q?this.role==='hrbp':o.stages.some(s=>s.r===this.role && s.st==='cur');
+    const q=o.qa.find(q=>!q.ans);return q?this.role==='hrbp':o.stages.some(s=>s.r===this.role&&s.st==='cur');
+  },
+  pending(entry) {return this.people(entry).some(p=>this.pendingPerson(p));},
+  pendingCount() {return Object.values(this.entries).reduce((n,entry)=>n+this.people(entry).filter(p=>this.pendingPerson(p)).length,0);},
+  due(person) {
+    const o=person.state.offers.at(-1);if(!o)return null;const q=o.qa.find(q=>!q.ans),stage=o.status==='approval'?o.stages.find(s=>s.st==='cur'):null;
+    return q?q.due:stage?stage.due:o.status==='candidate'?o.dl:null;
+  },
+  anySent() {return this.people().some(p=>p.state.offers.at(-1)?.status==='candidate');},
+  cards(role) {
+    const entry=this.entries[S.preset];
+    return this.people(entry).map(person=>{
+      const open=entry.open===person.id && entry.active===person.id,o=person.state.offers.at(-1),bodyId='candidate-details-'+person.id;
+      let body='';
+      if(open)body=role==='rec' ? (cur()?recOffer(vw()):'<div class="empty">Оффер появится после начала его формирования.</div>')+`<button class="lnk candidate-history" data-a="m" data-v="hist">${ic('history')}Посмотреть историю кандидата</button>`+(cur() && ['forming','rework'].includes(cur().status)?stepper(cur()):'') : apprScreen({nested:true})+stepper(cur());
+      return `<section class="cand candidate-panel" data-candidate-id="${person.id}"><button class="hd" data-a="candidateToggle" data-v="${person.id}" aria-expanded="${open}" aria-controls="${bodyId}">${ic(open?'up':'down')}<b><span class="candidate-label">Кандидат</span><span class="candidate-name">${esc(person.state.req.candidate)}</span></b>${o && !(o.conf && o.status==='forming')?tagOf(o):'<span class="tag g">Проверка СБ пройдена</span>'}</button><div class="candidate-body" id="${bodyId}" ${open?'':'hidden'}>${body}</div></section>`;
+    }).join('');
+  },
+  approverScreen() {
+    const entry=this.entries[S.preset],open=entry.open && this.people(entry).find(p=>p.id===entry.open);
+    const dates=this.people(entry).filter(p=>this.pendingPerson(p)).map(p=>this.due(p)).filter(Boolean);
+    const due=open?this.due(open):dates.length?Math.min(...dates):null;
+    return `${approverRequest(due)}<section class="card candidate-cards"><h2>Карточки кандидатов</h2>${this.cards(this.role)}</section>${reqInfo()}`;
   },
   rows() {
     const list=Object.entries(this.entries).filter(([,entry])=>S.tab!=='mine'||this.pending(entry));
     if(!list.length)return '<div class="empty">Нет офферов, требующих твоего решения</div>';
     return list.map(([preset,entry])=>{
-      const state=entry.state,o=state.offers.at(-1),q=o.qa.find(q=>!q.ans),stage=o.status==='approval'?o.stages.find(s=>s.st==='cur'):null;
-      const who=q?'HR BP':stage?ROLES[stage.r].t:o.agreed && o.status==='approval'?'Ответственный рекрутер':o.status==='candidate'?'Кандидат':['forming','rework'].includes(o.status)?'Ответственный рекрутер':'—';
-      const due=q?q.due:stage?stage.due:o.status==='candidate'?o.dl:null;
-      const request=DEPS[state.req.dep],position=request.pos[state.req.pos].t;
-      return `<button class="row interview-row" data-a="candidateSelect" data-v="${preset}" ${preset===S.preset?'aria-current="true"':''} aria-label="Открыть заявку на подбор: ${esc(position)}, № ${esc(state.req.no)}"><span class="ic" style="width:48px;height:48px"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiB2aWV3Qm94PSIwIDAgNDggNDgiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJTdGF0dXMiIGNsaXAtcGF0aD0idXJsKCNjbGlwMF8wXzE4NikiPgo8cGF0aCBpZD0iTWFzayIgZD0iTTI0IDQ4QzM3LjI1NDggNDggNDggMzcuMjU0OCA0OCAyNEM0OCAxMC43NDUyIDM3LjI1NDggMCAyNCAwQzEwLjc0NTIgMCAwIDEwLjc0NTIgMCAyNEMwIDM3LjI1NDggMTAuNzQ1MiA0OCAyNCA0OFoiIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsPSIjRUNGM0ZGIi8+CjxnIGlkPSJPVFAtaWNvbi0yNHgyNC10aW1lLWNsb2NrLWNpcmNsZSI+CjxwYXRoIGlkPSJWZWN0b3IiIGQ9Ik0yNCAyMy45Mjc3VjIwLjI1TTI0IDI0TDI4LjY4NyAyOC42ODhNMjQgMzQuNUMyOS43OTkgMzQuNSAzNC41IDI5Ljc5OSAzNC41IDI0QzM0LjUgMTguMjAxIDI5Ljc5OSAxMy41IDI0IDEzLjVDMTguMjAxIDEzLjUgMTMuNSAxOC4yMDEgMTMuNSAyNEMxMy41IDI5Ljc5OSAxOC4yMDEgMzQuNSAyNCAzNC41WiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlPSIjNTM1NjVEIi8+CjwvZz4KPGNpcmNsZSBpZD0iRWxsaXBzZSAyMiIgY3g9IjQxIiBjeT0iNyIgcj0iNCIgZmlsbD0iI0EwNkVDNSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzBfMTg2Ij4KPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBmaWxsPSJ3aGl0ZSIvPgo8L2NsaXBQYXRoPgo8L2RlZnM+Cjwvc3ZnPgo=" alt="" width="48" height="48"></span><span class="request-row-copy"><b>${esc(position)}</b><small title="${esc(request.t)}">${esc(request.t.split(', ').pop())}</small></span><span>${esc(this.pending(entry)?'Сотрудник':who)}</span><span class="d">${due?dd(due):''}</span></button>`;
+      const people=this.people(entry),state=entry.state,request=DEPS[state.req.dep],position=request.pos[state.req.pos].t;
+      const owners=people.map(person=>{const o=person.state.offers.at(-1),q=o.qa.find(q=>!q.ans),stage=o.status==='approval'?o.stages.find(s=>s.st==='cur'):null;return q?'HR BP':stage?ROLES[stage.r].t:o.agreed&&o.status==='approval'?'Ответственный рекрутер':o.status==='candidate'?'Кандидат':['forming','rework'].includes(o.status)?'Ответственный рекрутер':'—';});
+      const who=this.pending(entry)?'Сотрудник':new Set(owners).size===1?owners[0]:'Несколько участников';
+      const dates=people.map(p=>this.due(p)).filter(Boolean),due=dates.length?Math.min(...dates):null;
+      return `<button class="row interview-row" data-a="candidateSelect" data-v="${preset}" ${preset===S.preset?'aria-current="true"':''} aria-label="Открыть заявку на подбор: ${esc(position)}, № ${esc(state.req.no)}"><span class="ic" style="width:48px;height:48px"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiB2aWV3Qm94PSIwIDAgNDggNDgiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJTdGF0dXMiIGNsaXAtcGF0aD0idXJsKCNjbGlwMF8wXzE4NikiPgo8cGF0aCBpZD0iTWFzayIgZD0iTTI0IDQ4QzM3LjI1NDggNDggNDggMzcuMjU0OCA0OCAyNEM0OCAxMC43NDUyIDM3LjI1NDggMCAyNCAwQzEwLjc0NTIgMCAwIDEwLjc0NTIgMCAyNEMwIDM3LjI1NDggMTAuNzQ1MiA0OCAyNCA0OFoiIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsPSIjRUNGM0ZGIi8+CjxnIGlkPSJPVFAtaWNvbi0yNHgyNC10aW1lLWNsb2NrLWNpcmNsZSI+CjxwYXRoIGlkPSJWZWN0b3IiIGQ9Ik0yNCAyMy45Mjc3VjIwLjI1TTI0IDI0TDI4LjY4NyAyOC42ODhNMjQgMzQuNUMyOS43OTkgMzQuNSAzNC41IDI5Ljc5OSAzNC41IDI0QzM0LjUgMTguMjAxIDI5Ljc5OSAxMy41IDI0IDEzLjVDMTguMjAxIDEzLjUgMTMuNSAxOC4yMDEgMTMuNSAyNEMxMy41IDI5Ljc5OSAxOC4yMDEgMzQuNSAyNCAzNC41WiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlPSIjNTM1NjVEIi8+CjwvZz4KPGNpcmNsZSBpZD0iRWxsaXBzZSAyMiIgY3g9IjQxIiBjeT0iNyIgcj0iNCIgZmlsbD0iI0EwNkVDNSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzBfMTg2Ij4KPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBmaWxsPSJ3aGl0ZSIvPgo8L2NsaXBQYXRoPgo8L2RlZnM+Cjwvc3ZnPgo=" alt="" width="48" height="48"></span><span class="request-row-copy"><b>${esc(position)}</b><small title="${esc(request.t)}">${esc(request.t.split(', ').pop())}</small><small>Кандидатов: ${people.length}</small></span><span>${esc(who)}</span><span class="d">${due?dd(due):''}</span></button>`;
     }).join('');
   },
   canEdit(el) {
     if(this.preparing)return true;
+    if(el.isConnected===false)return false;
     const o=cur(),current=vw()===o;
     if(el.dataset.m) return !!S.modal;
     if(el.id==='i-mf')return this.role==='hrbp' && !!openAsk(o);
@@ -371,32 +432,58 @@ const Interview = {
   },
 };
 Interview.configure();
+
+// В общем демонстрационном режиме — те же карточки, без фиксации роли и хранилища интервью.
+const DemoCandidates = Object.assign(Object.create(Interview), {
+  enabled:false,entries:{},
+  capture() {
+    if(!this.enabled)return;
+    this.role=S.role;S.req.candidate=S.req.candidate || candidateName();
+    let entry=this.entries[S.preset];
+    const current=entry && this.people(entry).find(p=>p.id===entry.active);
+    if(!entry || current?.state!==S){
+      const copy=this.pack(S),first=S.req.candidate,second=ADDITIONAL_CANDIDATES[S.preset] || 'Крылов Павел Сергеевич';
+      const renamed=JSON.parse(JSON.stringify(copy,(key,value)=>typeof value==='string'?value.replaceAll(first,second):value));
+      renamed.req.candidate=second;
+      entry=this.entries[S.preset]={state:S,ticks,others:{c2:{state:renamed,ticks}},active:'c1',open:null};
+    }
+    if(entry.active==='c1'){entry.state=S;entry.ticks=ticks;}
+    else entry.others[entry.active]={state:S,ticks};
+    this.syncRequest(entry,S.req);this.selected=S.preset;
+  },
+  resetGroup(){delete this.entries[S.preset];this.capture();},
+  boot(){this.enabled=true;this.entries={};this.capture();render();},
+});
 </script><script>'use strict';
 (() => {
   const descriptions={rec:'Формирование, доработка, отправка и сопровождение ответа кандидата.',hradmin:'Сургут: документы, северная надбавка, расчёт дохода и решение.',benefits:'Проверка пакета и комментария рекрутера. Все поля только для чтения; решения доступны.',hrbp:'Проверка условий, приватный комментарий для C&B и ответы на вопросы.',mgr:'Проверка оффера и заявки, согласование, возврат и повторное рассмотрение.',upper:'Просмотр условий, заявки и изменений. Решений и редактирования нет.',smt1:'Москва и Сургут: согласование, возврат и повторное рассмотрение.',smt:'Сургут — решение; Москва — просмотр. В Омске роль не участвует.',cbr:'Код должности, переписка с HR BP, согласование и возврат.',cbm:'Основания подключения, изменённые условия, переписка с HR BP и решение.'};
   const escape=value=>String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const q=s=>document.querySelector(s);
-  let role='rec',config={},session='';
+  let role='rec',config={},secondary={},session='';
   const freshId=()=>globalThis.crypto?.randomUUID?.() || 's-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
   function newLink(announce=true){
     session=freshId();const url=new URL(document.body.dataset.prototype,location.href);
     url.search='';url.hash='';url.searchParams.set('mode','interview');url.searchParams.set('role',role);url.searchParams.set('session',session);
-    for(const [preset,state] of Object.entries(config))url.searchParams.set(preset,state);
+    for(const [preset,state] of Object.entries(config)){url.searchParams.set(preset,state);url.searchParams.set(preset+'2',secondary[preset]);}
     q('#research-url').value=url.href;q('#research-open').href=url.href;
     q('#research-status').textContent=announce?'Создана новая ссылка. Участник начнёт с выбранных состояний.':'';
   }
   function renderRole(){
-    const requested=location.hash.slice(1);role=Object.hasOwn(Interview.defaults,requested)?requested:'rec';config={...Interview.defaults[role]};
+    const requested=location.hash.slice(1);role=Object.hasOwn(Interview.defaults,requested)?requested:'rec';config={...Interview.defaults[role]};secondary=Object.fromEntries(Object.entries(config).map(([p,state])=>[p,Interview.secondaryDefault(role,p,state)]));
     q('#research-roles').innerHTML=Object.entries(ROLES).map(([id,r])=>`<a href="#${id}" ${id===role?'aria-current="page"':''}>${escape(r.t)}</a>`).join('');
     q('#research-role-title').textContent=ROLES[role].t;q('#research-role-description').textContent=descriptions[role];
     q('#research-candidates').innerHTML=Interview.presets.map(preset=>{
-      const p=PRESETS[preset],states=Interview.states(role,preset),id='state-'+preset;
-      return `<article class="research-candidate"><div><h4>${escape(p.candidate)}</h4><p>${escape(p.city)} · ${escape(p.segment)} · ${escape(DEPS[p.dep].pos[p.pos].t)}</p></div><div>${states.length?`<label for="${id}">Начальное состояние</label><select class="inp" id="${id}" data-state="${preset}">${states.map(state=>`<option value="${state}" ${config[preset]===state?'selected':''}>${escape(Interview.labels[state])}</option>`).join('')}</select>`:'<p class="research-unavailable">Нет этапа и доступа в этом сценарии</p>'}</div></article>`;
+      const p=PRESETS[preset],states=Interview.states(role,preset);
+      const control=(person,name,value)=>{
+        const id='state-'+preset+'-'+person;
+        return `<div class="research-person"><label for="${id}">${escape(name)}</label><select class="inp" id="${id}" data-state="${preset}" data-person="${person}">${states.map(state=>`<option value="${state}" ${value===state?'selected':''}>${escape(Interview.labels[state])}</option>`).join('')}</select></div>`;
+      };
+      return `<article class="research-candidate"><div><h4>${escape(DEPS[p.dep].pos[p.pos].t)}</h4><p>${escape(p.city)} · ${escape(p.segment)} · два кандидата</p></div><div>${states.length?control('c1',p.candidate,config[preset])+control('c2',ADDITIONAL_CANDIDATES[preset],secondary[preset]):'<p class="research-unavailable">Нет этапа и доступа в этом сценарии</p>'}</div></article>`;
     }).join('');
     newLink(false);
   }
   q('#research-new').addEventListener('click',()=>newLink());
-  q('#research-candidates').addEventListener('change',e=>{const preset=e.target.dataset.state;if(!preset || !Interview.states(role,preset).includes(e.target.value))return;config[preset]=e.target.value;newLink();});
+  q('#research-candidates').addEventListener('change',e=>{const preset=e.target.dataset.state;if(!preset || !Interview.states(role,preset).includes(e.target.value))return;if(e.target.dataset.person==='c2')secondary[preset]=e.target.value;else config[preset]=e.target.value;newLink();});
   q('#research-copy').addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText(q('#research-url').value);q('#research-status').textContent='Ссылка скопирована.';}
     catch{q('#research-url').focus();q('#research-url').select();q('#research-status').textContent='Ссылка выделена. Скопируй её сочетанием ⌘C или Ctrl+C.';}
