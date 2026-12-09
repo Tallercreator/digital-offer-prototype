@@ -91,6 +91,8 @@ input[type=date].inp{background:#fff}.srch{background:#fff url(data:image/svg+xm
 .chg del{color:var(--ter);margin-right:8px}.chg ins{text-decoration:none;color:var(--ink);background:#f3eaf9;border-radius:4px;padding:0 4px}.chgtag{font:600 14px/18px var(--font);color:var(--purple-d);background:#f3eaf9;border-radius:6px;padding:1px 6px}
 .bens{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px 24px}
 .acc{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;font:inherit}.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px 24px;margin-top:24px}.kv[hidden]{display:none}
+.request-info{display:flex;flex-direction:column;gap:16px;min-width:0}.request-info>.card{padding:32px 40px;border-color:#edf0f3}.request-info h2{font:600 24px/32px var(--font)}.request-info-fields{display:flex;flex-direction:column;gap:24px;margin-top:24px;min-width:0;font-size:16px;line-height:22px}.request-info-fields .f{gap:8px}.request-info-fields .lbl,.request-info-fields .ro{line-height:22px}.request-info-fields .ro{color:var(--ink)}.request-info-fields[hidden],.request-info>.card[hidden]{display:none}
+@media(max-width:640px){.request-info>.card{padding:24px 20px}.request-info h2{font-size:22px;line-height:28px}}
 .rec-actions{position:static;justify-content:flex-start;background:transparent}.candidate-preview .lnk{font-size:18px;line-height:24px}.candidate-preview .ic{width:24px;height:24px}.candidate-preview .ic img{width:24px;height:24px}
 .stepw{padding:16px 0 8px}.steps{display:flex;overflow-x:auto;scroll-behavior:smooth;padding-bottom:8px}.st{flex:1 0 172px;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;font-size:16px;line-height:18px;color:var(--ter)}.st .ind{display:flex;align-items:center;width:100%}.st .ln{flex:1;height:2px;background:var(--sec)}.st:first-child .ln:first-child,.st:last-child .ln:last-child{background:none}
 .bub{position:relative;width:52px;height:36px;flex:none}.bub b{position:absolute;left:8px;top:0;width:36px;height:36px;border:2px solid var(--sec);border-radius:24px;display:grid;place-items:center}.bub .tr{position:absolute;right:0;top:9px;transform:scaleX(-1)}.bub .tl{position:absolute;left:0;top:8px;transform:scaleY(-1)}.st:first-child .tl,.st:last-child .tr{display:none}.bub em{width:12px;height:12px;border-radius:24px;background:var(--purple-l)}
@@ -177,9 +179,9 @@ const BENEFITS = g => [
 ];
 const DOCS = [{n:'Паспорт.pdf',s:1.4},{n:'Трудовая книжка.pdf',s:1.4},{n:'Военный билет.pdf',s:1.4}];
 const PRESETS = {
-  short:{t:'1. Москва · Agile',candidate:'Сидоров Денис Игоревич',segment:'Agile',mass:false,smt:false,dep:'d1',pos:'p1',city:'Москва',temp:null},
-  mass:{t:'2. Омск · МАСС',candidate:'Кузнецова Мария Олеговна',segment:'МАСС',mass:true,smt:false,dep:'d3',pos:'p6',city:'Омск',temp:null},
-  full:{t:'3. Сургут · SMT',candidate:'Иванов Иван Иванович',segment:'SMT',smtPosition:true,mass:false,smt:true,dep:'d4',pos:'p8',city:'Сургут',temp:null},
+  short:{requestType:'Новая позиция',openingReason:'Позиция в бюджете',openingComment:'Расширение команды цифровых сервисов для персонала.',t:'1. Москва · Agile',candidate:'Сидоров Денис Игоревич',segment:'Agile',mass:false,smt:false,dep:'d1',pos:'p1',city:'Москва',temp:null},
+  mass:{requestType:'Новая позиция',openingReason:'Позиция в бюджете',openingComment:'Расширение команды контактного центра в Омске.',t:'2. Омск · МАСС',candidate:'Кузнецова Мария Олеговна',segment:'МАСС',mass:true,smt:false,dep:'d3',pos:'p6',city:'Омск',temp:null},
+  full:{requestType:'Новая позиция',openingReason:'Позиция в бюджете',openingComment:'Открытие позиции руководителя в Сургуте.',t:'3. Сургут · SMT',candidate:'Иванов Иван Иванович',segment:'SMT',smtPosition:true,mass:false,smt:true,dep:'d4',pos:'p8',city:'Сургут',temp:null},
   conf:{t:'Конфиденциальная позиция',conf:true,mass:false,smt:false,dep:'d1',pos:'p2',city:'Москва',temp:null},
 };
 const ESTAFF_BAD = 'В карточке кандидата уже есть оффер в работе';

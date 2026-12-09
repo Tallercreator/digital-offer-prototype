@@ -90,6 +90,8 @@ input[type=date].inp{background:#fff}.srch{background:#fff url(data:image/svg+xm
 .chg del{color:var(--ter);margin-right:8px}.chg ins{text-decoration:none;color:var(--ink);background:#f3eaf9;border-radius:4px;padding:0 4px}.chgtag{font:600 14px/18px var(--font);color:var(--purple-d);background:#f3eaf9;border-radius:6px;padding:1px 6px}
 .bens{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px 24px}
 .acc{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;font:inherit}.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px 24px;margin-top:24px}.kv[hidden]{display:none}
+.request-info{display:flex;flex-direction:column;gap:16px;min-width:0}.request-info>.card{padding:32px 40px;border-color:#edf0f3}.request-info h2{font:600 24px/32px var(--font)}.request-info-fields{display:flex;flex-direction:column;gap:24px;margin-top:24px;min-width:0;font-size:16px;line-height:22px}.request-info-fields .f{gap:8px}.request-info-fields .lbl,.request-info-fields .ro{line-height:22px}.request-info-fields .ro{color:var(--ink)}.request-info-fields[hidden],.request-info>.card[hidden]{display:none}
+@media(max-width:640px){.request-info>.card{padding:24px 20px}.request-info h2{font-size:22px;line-height:28px}}
 .rec-actions{position:static;justify-content:flex-start;background:transparent}.candidate-preview .lnk{font-size:18px;line-height:24px}.candidate-preview .ic{width:24px;height:24px}.candidate-preview .ic img{width:24px;height:24px}
 .stepw{padding:16px 0 8px}.steps{display:flex;overflow-x:auto;scroll-behavior:smooth;padding-bottom:8px}.st{flex:1 0 172px;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;font-size:16px;line-height:18px;color:var(--ter)}.st .ind{display:flex;align-items:center;width:100%}.st .ln{flex:1;height:2px;background:var(--sec)}.st:first-child .ln:first-child,.st:last-child .ln:last-child{background:none}
 .bub{position:relative;width:52px;height:36px;flex:none}.bub b{position:absolute;left:8px;top:0;width:36px;height:36px;border:2px solid var(--sec);border-radius:24px;display:grid;place-items:center}.bub .tr{position:absolute;right:0;top:9px;transform:scaleX(-1)}.bub .tl{position:absolute;left:0;top:8px;transform:scaleY(-1)}.st:first-child .tl,.st:last-child .tr{display:none}.bub em{width:12px;height:12px;border-radius:24px;background:var(--purple-l)}
@@ -174,9 +176,9 @@ const BENEFITS = g => [
 ];
 const DOCS = [{n:'Паспорт.pdf',s:1.4},{n:'Трудовая книжка.pdf',s:1.4},{n:'Военный билет.pdf',s:1.4}];
 const PRESETS = {
-  short:{t:'1. Москва · Agile',candidate:'Сидоров Денис Игоревич',segment:'Agile',mass:false,smt:false,dep:'d1',pos:'p1',city:'Москва',temp:null},
-  mass:{t:'2. Омск · МАСС',candidate:'Кузнецова Мария Олеговна',segment:'МАСС',mass:true,smt:false,dep:'d3',pos:'p6',city:'Омск',temp:null},
-  full:{t:'3. Сургут · SMT',candidate:'Иванов Иван Иванович',segment:'SMT',smtPosition:true,mass:false,smt:true,dep:'d4',pos:'p8',city:'Сургут',temp:null},
+  short:{requestType:'Новая позиция',openingReason:'Позиция в бюджете',openingComment:'Расширение команды цифровых сервисов для персонала.',t:'1. Москва · Agile',candidate:'Сидоров Денис Игоревич',segment:'Agile',mass:false,smt:false,dep:'d1',pos:'p1',city:'Москва',temp:null},
+  mass:{requestType:'Новая позиция',openingReason:'Позиция в бюджете',openingComment:'Расширение команды контактного центра в Омске.',t:'2. Омск · МАСС',candidate:'Кузнецова Мария Олеговна',segment:'МАСС',mass:true,smt:false,dep:'d3',pos:'p6',city:'Омск',temp:null},
+  full:{requestType:'Новая позиция',openingReason:'Позиция в бюджете',openingComment:'Открытие позиции руководителя в Сургуте.',t:'3. Сургут · SMT',candidate:'Иванов Иван Иванович',segment:'SMT',smtPosition:true,mass:false,smt:true,dep:'d4',pos:'p8',city:'Сургут',temp:null},
   conf:{t:'Конфиденциальная позиция',conf:true,mass:false,smt:false,dep:'d1',pos:'p2',city:'Москва',temp:null},
 };
 const ESTAFF_BAD = 'В карточке кандидата уже есть оффер в работе';
@@ -867,10 +869,26 @@ function recOffer(o) {
   return `<div class="grey ${readOnly ? 'read-view' : ''}">${ver}${head}${b}</div>`;
 }
 function candCard(id, name, tag, body) { const op = S.open === id; return `<section class="cand"><button class="hd" data-a="cand" data-v="${id}" aria-expanded="${op}">${ic(op ? 'up' : 'down')}<b>${name}</b>${tag}</button>${op ? body : ''}</section>`; }
-function reqInfo(title = 'Развернуть информацию по заявке') {
-  const r = S.req;
-  return `<section class="card"><h2><button class="acc" data-a="req" aria-expanded="${S.reqOpen}" aria-controls="request-details"><span>${esc(title)}</span>${ic(S.reqOpen ? 'up' : 'down')}</button></h2><div class="kv" id="request-details" ${S.reqOpen ? '' : 'hidden'}>${[['Должность', DEPS[r.dep].pos[r.pos].t],['Подразделение', DEPS[r.dep].t],['Город работы', r.city],['Тип позиции', r.segment || (r.mass ? 'МАСС' : 'ГО')],['Причина найма', r.temp === 'project' ? 'Временная позиция: проект' : 'Новая ставка'],['Инициатор', r.initiator],['Код должности', r.code],['Обязанности', r.duties]].map(([a, b]) => RO(a, b)).join('')}</div></section>`;
+function reqInfo() {
+  const r = {...PRESETS[S.preset], ...S.req};
+  const openingComment = r.openingComment ?? 'Расширение команды по утверждённому плану найма.';
+  const requestFields = [
+    ['Вид заявки', r.requestType || 'Новая позиция'],
+    ['Причина открытия вакансии', r.openingReason || 'Позиция в бюджете'],
+    ['Комментарий по причине открытия', openingComment],
+    ['Подразделение', DEPS[r.dep].t],
+    ['Должность', DEPS[r.dep].pos[r.pos].t],
+  ];
+  const positionFields = [
+    ['Город работы', r.city],
+    ['Тип позиции', r.segment || (r.mass ? 'МАСС' : 'ГО')],
+    ...(r.temp ? [['Причина временного найма', r.temp === 'project' ? 'Временная позиция: проект' : 'Длительное отсутствие сотрудника']] : []),
+    ['Код должности', r.code],
+    ['Обязанности', r.duties],
+  ];
+  return `<div class="request-info"><section class="card"><h2><button class="acc" data-a="req" aria-expanded="${S.reqOpen}" aria-controls="request-details request-position"><span>Информация о заявке</span>${ic(S.reqOpen ? 'up' : 'down')}</button></h2><div class="request-info-fields" id="request-details" ${S.reqOpen ? '' : 'hidden'}>${requestFields.map(([label,value]) => RO(label,value)).join('')}</div></section><section class="card" id="request-position" aria-labelledby="request-position-title" ${S.reqOpen ? '' : 'hidden'}><h2 id="request-position-title">Информация о позиции</h2><div class="request-info-fields">${positionFields.map(([label,value]) => RO(label,value)).join('')}</div></section></div>`;
 }
+
 function recScreen() {
   const o = vw(), lock = cur() && cur().status === 'candidate', r = S.req;
   const body = (o ? recOffer(o) : '<div class="empty"><b>Оффера пока нет</b>Форма появится, когда в E-staff у кандидата поставят статус «Формирование оффера».</div>');
@@ -878,7 +896,7 @@ function recScreen() {
   <div style="margin-top:32px;max-width:681px"><div class="f"><div class="hl" style="align-items:center"><label class="lbl" for="i-rec">Ответственный рекрутер</label><button class="btn" style="min-height:32px;padding:4px 24px;border-radius:8px" disabled>Назначить</button></div><select class="inp" id="i-rec"><option>${ROLES.rec.p}</option></select></div></div></section>
   <section class="card"><h2>Карточки кандидатов</h2>${candCard('c1', candidateTitle(), o && !(cur().conf && cur().status === 'forming') ? tagOf(cur()) : '<span class="tag g">Проверка СБ пройдена</span>', body)}
   <div class="acts" style="margin-top:32px"><button class="btn" data-a="stub">Исполнить заявку</button><button class="btn o" data-a="stub" ${lock ? 'disabled' : ''}>Отправить на доработку</button>${lock ? '<span class="hint">Оффер у кандидата, вернуть заявку на доработку нельзя</span>' : ''}</div></section>
-  ${reqInfo('Развернуть информацию по заявке')}<div style="padding:0 40px"><button class="lnk" data-a="m" data-v="hist"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiB2aWV3Qm94PSIwIDAgMTYgMTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJPVFAtaWNvbi0xNngxNi1iaWxsLWhpc3RvcnkiPgo8cGF0aCBpZD0iVmVjdG9yIiBkPSJNOC4zMjI0NSAxNC40OTgxQzExLjkwOCAxNC41ODQyIDE0Ljg3NzkgMTEuNzA2MyAxNC45OTY0IDguMTE5NDFDMTUuMTE0OSA0LjUzMjQ3IDEyLjI2NDIgMS41ODggOC42Nzg2NyAxLjUwMTg4QzUuMDkzMTUgMS40MTU3NyAyLjEyMzE5IDQuMjkzNjYgMi4wMDQ2OCA3Ljg4MDU5QzEuOTQzODEgOS40Njk4MiAyLjUgMTEuNSAzLjUgMTIuNUwxIDExLjVNOCA0LjVWNy44MzMzM0wxMSAxMC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZT0iI0EwNkVDNSIvPgo8L2c+Cjwvc3ZnPgo=" alt="" width="16" height="16">Посмотреть всю историю</button></div>${o && !o.conf && ['forming','rework'].includes(o.status) && o === cur() ? stepper(o) : ''}`;
+  ${reqInfo()}<div style="padding:0 40px"><button class="lnk" data-a="m" data-v="hist"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiB2aWV3Qm94PSIwIDAgMTYgMTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJPVFAtaWNvbi0xNngxNi1iaWxsLWhpc3RvcnkiPgo8cGF0aCBpZD0iVmVjdG9yIiBkPSJNOC4zMjI0NSAxNC40OTgxQzExLjkwOCAxNC41ODQyIDE0Ljg3NzkgMTEuNzA2MyAxNC45OTY0IDguMTE5NDFDMTUuMTE0OSA0LjUzMjQ3IDEyLjI2NDIgMS41ODggOC42Nzg2NyAxLjUwMTg4QzUuMDkzMTUgMS40MTU3NyAyLjEyMzE5IDQuMjkzNjYgMi4wMDQ2OCA3Ljg4MDU5QzEuOTQzODEgOS40Njk4MiAyLjUgMTEuNSAzLjUgMTIuNUwxIDExLjVNOCA0LjVWNy44MzMzM0wxMSAxMC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZT0iI0EwNkVDNSIvPgo8L2c+Cjwvc3ZnPgo=" alt="" width="16" height="16">Посмотреть всю историю</button></div>${o && !o.conf && ['forming','rework'].includes(o.status) && o === cur() ? stepper(o) : ''}`;
 }
 function seesOffer(role) {
   const o = cur(); if (!o || o.conf || !o.stages.length) return false; const i = r => o.stages.findIndex(s => s.r === r), reached = r => { const s = o.stages[i(r)]; return s && (['cur','done','ret'].includes(s.st) || o.vis && o.vis[r]); };
