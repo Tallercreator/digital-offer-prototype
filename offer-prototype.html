@@ -1131,7 +1131,7 @@ const A = {
   demoScans:() => { cur().f.scans = cl(DOCS); delete S.errs.scans; render(); }, delScan:v => { cur().f.scans.splice(+v, 1); render(); },
   file:v => { toast(`«${v}»: просмотр файла вне прототипа`); render(); }, pdf:() => { toast('PDF в прототипе не формируется'); render(); }, stub:() => { toast('Вне прототипа'); render(); },
 };
-document.addEventListener('click', e => { if (e.target.matches('[data-ov]')) return A.close(); const b = e.target.closest('[data-a]'); if (b && !b.disabled && (!isInterview() || Interview.allows(b.dataset.a,b.dataset.v))) A[b.dataset.a]?.(b.dataset.v); else if (S.bell && !e.target.closest('.pop')) A.bell(); });
+document.addEventListener('click', e => { if (e.target.matches('[data-ov]')) return A.close(); const b = e.target.closest('[data-a]'); if (b?.dataset.a === 'employee') e.preventDefault(); if (b && !b.disabled && (!isInterview() || Interview.allows(b.dataset.a,b.dataset.v))) A[b.dataset.a]?.(b.dataset.v); else if (S.bell && !e.target.closest('.pop')) A.bell(); });
 document.addEventListener('mousedown', e => { if (e.target.closest('[data-a="positionChoose"]')) e.preventDefault(); });
 document.addEventListener('click', e => { if (S.positionMenu && !e.target.closest('[data-position-combo]')) { S.positionMenu = null; render(); } });
 document.addEventListener('focusout', e => {
