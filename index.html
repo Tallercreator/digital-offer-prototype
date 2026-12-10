@@ -28,7 +28,7 @@ h1,h2,h3,p,ul,ol,dl,dd{margin:0}a{color:var(--purple-d)}
 .filter{display:flex;justify-content:space-between;padding-right:24px}
 .tabs{display:flex;background:var(--g3);border-radius:12px;padding:4px;gap:0;max-width:100%;overflow:auto}
 .tabs button{height:38px;padding:0 34px;border-radius:8px;font:600 16px/20px var(--font);color:var(--black);white-space:nowrap;display:flex;gap:4px;align-items:center}
-.tabs button[aria-selected=true]{background:var(--tab)}.tabs button:has(.badge){padding-right:10px}
+.tabs button[aria-selected=true]{background:var(--tab)}.tabs button:has(.badge){padding:0 24px}
 .sq{width:46px;height:46px;border-radius:12px;background:var(--g3);display:grid;place-items:center}
 .cols{display:grid;grid-template-columns:minmax(320px,640px) minmax(0,944px);gap:16px;align-items:start}
 .cols.full{grid-template-columns:minmax(0,1200px)}.cols.full .list{display:none}
@@ -394,8 +394,12 @@ const Interview = {
     return `${approverRequest(due)}<section class="card candidate-cards"><h2>Карточки кандидатов</h2>${this.cards(this.role)}</section>${reqInfo()}`;
   },
   rows() {
-    const list=Object.entries(this.entries).filter(([,entry])=>S.tab!=='mine'||this.pending(entry));
-    if(!list.length)return '<div class="empty">Нет офферов, требующих твоего решения</div>';
+    const list=Object.entries(this.entries).filter(([,entry])=>{
+      if(S.tab==='drafts')return this.role==='rec' && this.people(entry).some(p=>['forming','rework'].includes(p.state.offers.at(-1)?.status));
+      if(S.tab==='mine')return this.people(entry).some(p=>p.state.offers.at(-1)?.status==='approval' && this.pendingPerson(p));
+      return true;
+    });
+    if(!list.length)return `<div class="empty">${S.tab==='drafts'?'Нет черновиков':S.tab==='mine'?'Нет офферов, требующих твоего решения':'Нет заявок'}</div>`;
     return list.map(([preset,entry])=>{
       const people=this.people(entry),state=entry.state,request=DEPS[state.req.dep],position=request.pos[state.req.pos].t;
       const owners=people.map(person=>{const o=person.state.offers.at(-1),q=o.qa.find(q=>!q.ans),stage=o.status==='approval'?o.stages.find(s=>s.st==='cur'):null;return q?'HR BP':stage?ROLES[stage.r].t:o.agreed&&o.status==='approval'?'Ответственный рекрутер':o.status==='candidate'?'Кандидат':['forming','rework'].includes(o.status)?'Ответственный рекрутер':'—';});
