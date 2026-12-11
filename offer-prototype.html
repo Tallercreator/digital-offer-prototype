@@ -587,7 +587,7 @@ function resetDuties() {
   (S.edit || o.f).duties = dutiesSource(o); delete S.errs.duties; render();
 }
 
-const canEditNorth = o => o === cur() && S.role === 'hradmin' && active(o)?.r === 'hradmin' && !openAsk(o);
+const canEditNorth = o => o === cur() && vw() === o && S.role === 'hradmin' && active(o)?.r === 'hradmin' && !openAsk(o);
 function northPreview(o) {
   return canEditNorth(o) && o.draftN !== undefined ? {...o, north:parseNorth(o.draftN), northCity:workCity(o.f)} : o;
 }
@@ -885,6 +885,7 @@ function F(k, label, ctl, {req, tip, hint, m, comparison, action} = {}) {
   const title = `<label for="i-${k}">${label}${req ? ' <span class="req" aria-hidden="true">*</span>' : ''}${tip ? ` <button type="button" class="tip" aria-label="Подсказка"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiB2aWV3Qm94PSIwIDAgMTYgMTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJPVFAtaWNvbi0xNngxNi1pbmZvIj4KPHBhdGggaWQ9IlZlY3RvciIgZD0iTTggMTEuNVY3TTggNC4yNjVDNy44NzAyMSA0LjI2NSA3Ljc2NSA0LjM3MDIxIDcuNzY1IDQuNU04IDQuMjY1QzguMTI5NzkgNC4yNjUgOC4yMzUgNC4zNzAyMSA4LjIzNSA0LjVNOCA0LjI2NVY0LjczNU03Ljc2NSA0LjVDNy43NjUgNC42Mjk3OSA3Ljg3MDIxIDQuNzM1IDggNC43MzVNNy43NjUgNC41SDguMjM1TTggNC43MzVDOC4xMjk3OSA0LjczNSA4LjIzNSA0LjYyOTc5IDguMjM1IDQuNU0xNS41IDhDMTUuNSAxMi4xNDIxIDEyLjE0MjEgMTUuNSA4IDE1LjVDMy44NTc4NiAxNS41IDAuNSAxMi4xNDIxIDAuNSA4QzAuNSAzLjg1Nzg2IDMuODU3ODYgMC41IDggMC41QzEyLjE0MjEgMC41IDE1LjUgMy44NTc4NiAxNS41IDhaIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZT0iIzUyNTI1MiIvPgo8L2c+Cjwvc3ZnPgo=" alt="" width="16" height="16"><span>${esc(tip)}</span></button>` : ''} ${m || ''}</label>`;
   return `<div class="f ${e ? 'bad' : ''}" data-k="${k}">${action ? `<div class="field-heading">${title}${action}</div>` : title}${comparison || ''}${ctl}${e ? `<div class="err" id="err-${k}" role="alert">${esc(e)}</div>` : hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
 }
+const northField = o => F('north','Северная надбавка, %', `<input class="inp" style="max-width:180px" id="i-north" data-o="draftN" inputmode="numeric" value="${esc(o.draftN ?? o.north ?? '')}" aria-required="true" aria-invalid="${!!S.errs.north}" ${S.errs.north ? 'aria-describedby="err-north"' : ''}>`, {req:1,m:mk('Q06'),hint:'Число от 1 до 100'});
 const dutiesResetButton = o => canResetDuties(o) ? `<button type="button" class="btn o duties-reset" data-a="dutiesReset">${ic('reset')}Отменить изменения</button>` : '';
 
 const RO = (label, v, m = '') => `<div class="f"><div class="lbl">${label} ${m}</div><div class="ro ${v ? '' : 'na'}">${esc(v || 'Не указано')}</div></div>`;
@@ -951,6 +952,7 @@ function read(o, role, {only, hidePrivate = false, hideFields = []} = {}) {
         const diff = changes.map(({name, before, after}) => `<div class="f"><div class="lbl">${esc(name)}</div>${changedValues(before,after,'Не включено в пакет','Исключена из пакета')}</div>`).join('');
         return only ? diff : bens(o) + diff;
       }
+      if (k === 'north' && role === 'hradmin' && !only && canEditNorth(o)) return northField(o);
       if (k === 'duties' && role === 'mgr' && !only && canEditDuties(o)) return F('duties', DUTIES_LABEL, txt('duties', o.f, '', `required minlength="100" maxlength="100000" aria-required="true" aria-invalid="${!!S.errs.duties}" ${S.errs.duties ? 'aria-describedby="err-duties"' : ''}`), {req:1,action:dutiesResetButton(o),hint:`<span>От 100 символов. При необходимости уточни обязанности кандидата.</span>${cnt('duties', o.f, 100000)}`});
       const v = V[k](displayed), b = o.base && role !== 'cand' ? V[k](o.base) : v;
       const ch = String(v ?? '') !== String(b ?? ''); if (ch) any = true;
@@ -1045,7 +1047,6 @@ function seesOffer(role) {
 }
 function mine(o, role) {
   if (openAsk(o)) return role === 'hrbp' ? `<div class="mine">${commentMessage(openAsk(o).from, openAsk(o).text, {date:openAsk(o).d})}</div>` : '';
-  if (role === 'hradmin') return `<div class="mine">${F('north','Северная надбавка, %', `<input class="inp" style="max-width:180px" id="i-north" data-o="draftN" inputmode="numeric" value="${esc(o.draftN ?? o.north ?? '')}" aria-required="true" aria-invalid="${!!S.errs.north}" ${S.errs.north ? 'aria-describedby="err-north"' : ''}>`, {req:1,m:mk('Q06'),hint:'Число от 1 до 100'})}</div>`;
   if (role === 'benefits') return '<div class="note">Проверь условия и пакет льгот. Все поля доступны только для просмотра.</div>';
   if (role === 'hrbp') return `<div class="mine">${F('priv','Приватный комментарий для C&amp;B от HR BP', `<textarea class="inp s" id="i-priv" data-o="priv">${esc(o.priv)}</textarea>`, {hint:'Необязательно. Увидят только C&amp;B Ресурсы и C&amp;B Мотивация'})}</div>`;
   if (role === 'cbm') { const w = cbmWhy(o); return `<div class="mine"><h3>Почему оффер у тебя ${mk('Q18')}</h3><p>${esc(w.join(', '))}</p></div>`; }
