@@ -423,14 +423,14 @@ const Interview = {
     }).join('');
   },
   canEdit(el) {
-    if(el.dataset.f==='bonus' || el.dataset.o==='bonus')return false;
+    if(['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o))return false;
     if(this.preparing)return true;
     if(el.isConnected===false)return false;
     const o=cur(),current=vw()===o;
     if(el.dataset.m) return !!S.modal;
     if(el.dataset.f==='duties' && this.role==='mgr')return current && canEditDuties(o);
     if(el.id==='i-mf')return this.role==='hrbp' && !!openAsk(o);
-    if(el.dataset.o) return current && ((el.dataset.o==='draftN' && canEditNorth(o)) || (el.dataset.o==='priv' && this.role==='hrbp' && active(o)?.r==='hrbp' && !openAsk(o)) || (el.dataset.o==='code' && this.role==='cbr' && active(o)?.r==='cbr' && !openAsk(o)));
+    if(el.dataset.o) return current && ((el.dataset.o==='draftN' && canEditNorth(o)) || (el.dataset.o==='priv' && this.role==='hrbp' && active(o)?.r==='hrbp' && !openAsk(o)));
     return current && this.role==='rec' && (S.edit ? EDIT.includes(el.dataset.f) : ['forming','rework'].includes(o.status));
   },
   allows(action,value) {
@@ -616,7 +616,7 @@ function route(o) {
   if (!r.mass || f.reqHRBP) L.push({r:'hrbp', why: r.mass ? 'Отмечено «Требуется согласование HR BP»' : d.grade == null ? 'Грейд позиции требует уточнения' : d.grade >= 18 ? 'Уведомление — старшему HR BP, грейд 18+' : 'Уведомление — мидлу и младшему HR BP, грейд до 17'});
   if (!r.mass || f.reqMgr) L.push({r:'mgr', why: r.mass ? 'Отмечено «Требуется согласование Руководителя»' : 'Инициатор заявки на подбор'});
   if (!r.mass) { L.push({r:'smt1', why:'Обязательный участник в ГО'}); if (r.smt) L.push({r:'smt', why:'SMT согласует офферы своей функции'}); }
-  L.push({r:'cbr', why:'Указание кода должности'});
+  L.push({r:'cbr', why:'Проверка кода должности'});
   const w = cbmWhy(o); if (w.length) L.push({r:'cbm', why:w[0][0].toUpperCase() + w.join(', ').slice(1)});
   return L;
 }
@@ -776,7 +776,6 @@ function approve() {
   const o = cur(), s = active(o); if (!s || s.r !== S.role || openAsk(o)) return; S.errs = {};
   if (s.r === 'hradmin') { const n = parseNorth(o.draftN ?? o.north); if (n == null) S.errs.north = 'Укажи целое число от 1 до 100'; else { o.north = n; o.northCity = workCity(o.f); delete o.draftN; } }
   if (s.r === 'mgr') { const error = validate(o).duties; if (error) S.errs.duties = error; }
-  if (s.r === 'cbr') { if (!String(o.code ?? D(o).code).trim()) S.errs.code = 'Укажи код должности'; else if (o.code == null) o.code = D(o).code; }
   if (Object.keys(S.errs).length) { render(); const el = $('.bad input,.bad textarea'); if (el) el.focus(); return; }
   if (s.r === 'mgr' && o.sent && o.f.duties !== o.sent.f.duties) log(o, ROLES.mgr.p, 'Обязанности кандидата обновлены руководителем');
   tick(); s.st = 'done'; s.d = +now(); log(o, ROLES[s.r].p, `${ROLES[s.r].t}: согласовано`);
@@ -955,7 +954,7 @@ function read(o, role, {only, hidePrivate = false, hideFields = []} = {}) {
       if (k === 'duties' && role === 'mgr' && !only && canEditDuties(o)) return F('duties', DUTIES_LABEL, txt('duties', o.f, '', `required minlength="100" maxlength="100000" aria-required="true" aria-invalid="${!!S.errs.duties}" ${S.errs.duties ? 'aria-describedby="err-duties"' : ''}`), {req:1,action:dutiesResetButton(o),hint:`<span>От 100 символов. При необходимости уточни обязанности кандидата.</span>${cnt('duties', o.f, 100000)}`});
       const v = V[k](displayed), b = o.base && role !== 'cand' ? V[k](o.base) : v;
       const ch = String(v ?? '') !== String(b ?? ''); if (ch) any = true;
-      if (k === 'bonus' && !only && !v && !ch) return RO(l, v);
+      if (['bonus','code'].includes(k) && !only && !v && !ch) return RO(l, v);
       if ((!v && !ch) || (only && !ch)) return '';
       const label = k === 'duties' && ['mgr','rec'].includes(role) ? DUTIES_LABEL : role === 'benefits' && k === 'corr' ? 'Комментарий рекрутера по пакету льгот' : role === 'benefits' && k === 'comment' ? 'Комментарий рекрутера для согласующих' : l;
       const lab = `<div class="lbl">${esc(label)} ${k === 'priv' ? '<span class="chgtag">Видят только C&amp;B</span>' : ''}${k === 'corr' ? mk('Q03') : ''}</div>`;
@@ -1049,7 +1048,6 @@ function mine(o, role) {
   if (role === 'hradmin') return `<div class="mine">${F('north','Северная надбавка, %', `<input class="inp" style="max-width:180px" id="i-north" data-o="draftN" inputmode="numeric" value="${esc(o.draftN ?? o.north ?? '')}" aria-required="true" aria-invalid="${!!S.errs.north}" ${S.errs.north ? 'aria-describedby="err-north"' : ''}>`, {req:1,m:mk('Q06'),hint:'Число от 1 до 100'})}</div>`;
   if (role === 'benefits') return '<div class="note">Проверь условия и пакет льгот. Все поля доступны только для просмотра.</div>';
   if (role === 'hrbp') return `<div class="mine">${F('priv','Приватный комментарий для C&amp;B от HR BP', `<textarea class="inp s" id="i-priv" data-o="priv">${esc(o.priv)}</textarea>`, {hint:'Необязательно. Увидят только C&amp;B Ресурсы и C&amp;B Мотивация'})}</div>`;
-  if (role === 'cbr') return `<div class="mine">${F('code','Код должности', `<input class="inp" style="max-width:280px" id="i-code" data-o="code" value="${esc(o.code ?? D(o).code)}">`, {req:1,m:mk('Q16'),hint:`В заявке на подбор: ${S.req.code}. При изменении подключится C&amp;B Мотивация`})}</div>`;
   if (role === 'cbm') { const w = cbmWhy(o); return `<div class="mine"><h3>Почему оффер у тебя ${mk('Q18')}</h3><p>${esc(w.join(', '))}</p></div>`; }
   return '';
 }
@@ -1066,7 +1064,7 @@ function apprScreen({nested = false} = {}) {
   const ver = S.offers.length > 1 ? `<div class="vers">${S.offers.map((x, i) => `<button data-a="ver" data-v="${i}" aria-pressed="${x === o}">Оффер версия ${x.v}</button>`).join('')}</div>` : '';
   return `${nested ? '' : approverRequest(due)}
   <section class="card view-card">${ver}${nested ? '' : `<h2>${candidateTitle()}</h2>`}${role === 'upper' || (role === 'smt' && idx < 0) || (idx < 0 && !q) ? `<div class="note">Оффер доступен для просмотра, решение не требуется. ${mk('Q24')}</div>` : ''}<div class="view-content">
-  ${my && isLast && !commentBelow && !q ? mine(o, role) : ''}${isLast && di ? `<div class="note p"><b>Что изменилось относительно ${esc(o.baseT)} ${mk('Q09')}</b><div style="display:flex;flex-direction:column;gap:16px;margin-top:12px">${di}</div></div>` : ''}${qaHtml(o, role)}${read(o, role, {hidePrivate:commentBelow, hideFields:my && isLast && role === 'cbr' && !q ? ['code'] : []})}${commentBelow ? mine(o, role) : ''}</div>
+  ${my && isLast && !commentBelow && !q ? mine(o, role) : ''}${isLast && di ? `<div class="note p"><b>Что изменилось относительно ${esc(o.baseT)} ${mk('Q09')}</b><div style="display:flex;flex-direction:column;gap:16px;margin-top:12px">${di}</div></div>` : ''}${qaHtml(o, role)}${read(o, role, {hidePrivate:commentBelow})}${commentBelow ? mine(o, role) : ''}</div>
   ${my && isLast ? `<div class="bar view-actions" role="group" aria-label="Действия по офферу"><div class="acts">${q ? '<button class="btn" data-a="m" data-v="answer">Ответить</button>' : `${['cbr','cbm'].includes(role) ? '<button class="btn t" data-a="m" data-v="ask">Отправить HR BP</button>' : ''}<button class="btn o" data-a="m" data-v="back">Вернуть на доработку</button><button class="btn" data-a="approve">Согласовать</button>`}</div></div>` : ''}</section>
   ${nested ? '' : reqInfo()+stepper(last)}`;
 }
@@ -1202,7 +1200,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (S.moda
 function upd(el) { const k = el.dataset.cnt || el.dataset.f || 'mc', c = document.querySelector(`[data-cnt="${k}"]`); if (c) c.textContent = `${el.value.length} / ${(+c.dataset.max).toLocaleString('ru-RU')}`; }
 document.addEventListener('input', e => {
   const el = e.target, o = cur();
-  if (el.dataset.f === 'bonus' || el.dataset.o === 'bonus') return;
+  if (['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o)) return;
   if (isInterview() && !Interview.canEdit(el)) return;
   if (S.role === 'benefits' && !el.dataset.m) return;
   if (el.dataset.position) {
@@ -1221,7 +1219,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const el = e.target, o = cur();
-  if (el.dataset.f === 'bonus' || el.dataset.o === 'bonus') return;
+  if (['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o)) return;
   if (isInterview() && !Interview.canEdit(el)) return;
   if (S.role === 'benefits' && !el.dataset.m) return;
   if (el.dataset.m && S.modal) { S.modal[el.dataset.m] = el.value; if (S.modal.err) { S.modal.err = null; render(); } return; }

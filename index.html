@@ -428,14 +428,14 @@ const Interview = {
     }).join('');
   },
   canEdit(el) {
-    if(el.dataset.f==='bonus' || el.dataset.o==='bonus')return false;
+    if(['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o))return false;
     if(this.preparing)return true;
     if(el.isConnected===false)return false;
     const o=cur(),current=vw()===o;
     if(el.dataset.m) return !!S.modal;
     if(el.dataset.f==='duties' && this.role==='mgr')return current && canEditDuties(o);
     if(el.id==='i-mf')return this.role==='hrbp' && !!openAsk(o);
-    if(el.dataset.o) return current && ((el.dataset.o==='draftN' && canEditNorth(o)) || (el.dataset.o==='priv' && this.role==='hrbp' && active(o)?.r==='hrbp' && !openAsk(o)) || (el.dataset.o==='code' && this.role==='cbr' && active(o)?.r==='cbr' && !openAsk(o)));
+    if(el.dataset.o) return current && ((el.dataset.o==='draftN' && canEditNorth(o)) || (el.dataset.o==='priv' && this.role==='hrbp' && active(o)?.r==='hrbp' && !openAsk(o)));
     return current && this.role==='rec' && (S.edit ? EDIT.includes(el.dataset.f) : ['forming','rework'].includes(o.status));
   },
   allows(action,value) {
