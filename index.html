@@ -428,6 +428,7 @@ const Interview = {
     }).join('');
   },
   canEdit(el) {
+    if(el.dataset.f==='bonus' || el.dataset.o==='bonus')return false;
     if(this.preparing)return true;
     if(el.isConnected===false)return false;
     const o=cur(),current=vw()===o;
