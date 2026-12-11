@@ -422,6 +422,7 @@ const Interview = {
     if(el.isConnected===false)return false;
     const o=cur(),current=vw()===o;
     if(el.dataset.m) return !!S.modal;
+    if(el.dataset.f==='duties' && this.role==='mgr')return current && canEditDuties(o);
     if(el.id==='i-mf')return this.role==='hrbp' && !!openAsk(o);
     if(el.dataset.o) return current && ((el.dataset.o==='draftN' && canEditNorth(o)) || (el.dataset.o==='priv' && this.role==='hrbp' && active(o)?.r==='hrbp' && !openAsk(o)) || (el.dataset.o==='code' && this.role==='cbr' && active(o)?.r==='cbr' && !openAsk(o)));
     return current && this.role==='rec' && (S.edit ? EDIT.includes(el.dataset.f) : ['forming','rework'].includes(o.status));
@@ -570,6 +571,7 @@ function benefitChanges(o) {
 }
 const hasParking = o => o.conf ? !!o.c.park : effectiveBenefits(o).some(([name, , enabled]) => name === 'Парковка' && enabled);
 const parseNorth = value => { const text = String(value ?? '').trim(); return /^\d{1,3}$/.test(text) && +text >= 1 && +text <= 100 ? +text : null; };
+const canEditDuties = o => !!o && !o.conf && S.role === 'mgr' && o === cur() && vw() === o && active(o)?.r === 'mgr' && !openAsk(o);
 const canEditNorth = o => o === cur() && S.role === 'hradmin' && active(o)?.r === 'hradmin' && !openAsk(o);
 function northPreview(o) {
   return canEditNorth(o) && o.draftN !== undefined ? {...o, north:parseNorth(o.draftN), northCity:workCity(o.f)} : o;
@@ -758,8 +760,10 @@ function send() {
 function approve() {
   const o = cur(), s = active(o); if (!s || s.r !== S.role || openAsk(o)) return; S.errs = {};
   if (s.r === 'hradmin') { const n = parseNorth(o.draftN ?? o.north); if (n == null) S.errs.north = 'Укажи целое число от 1 до 100'; else { o.north = n; o.northCity = workCity(o.f); delete o.draftN; } }
+  if (s.r === 'mgr') { const error = validate(o).duties; if (error) S.errs.duties = error; }
   if (s.r === 'cbr') { if (!String(o.code ?? D(o).code).trim()) S.errs.code = 'Укажи код должности'; else if (o.code == null) o.code = D(o).code; }
   if (Object.keys(S.errs).length) { render(); const el = $('.bad input,.bad textarea'); if (el) el.focus(); return; }
+  if (s.r === 'mgr' && o.sent && o.f.duties !== o.sent.f.duties) log(o, ROLES.mgr.p, 'Обязанности кандидата обновлены руководителем');
   tick(); s.st = 'done'; s.d = +now(); log(o, ROLES[s.r].p, `${ROLES[s.r].t}: согласовано`);
   const fresh = cbmWhy(o), hasM = o.stages.some(x => x.r === 'cbm');
   if (s.r === 'cbr' && fresh.length && !hasM) o.stages.push({r:'cbm', st:'wait', why:fresh.join(', ')});
@@ -927,6 +931,7 @@ function read(o, role, {only, hidePrivate = false, hideFields = []} = {}) {
         const diff = changes.map(({name, before, after}) => `<div class="f"><div class="lbl">${esc(name)}</div>${changedValues(before,after,'Не включено в пакет','Исключена из пакета')}</div>`).join('');
         return only ? diff : bens(o) + diff;
       }
+      if (k === 'duties' && role === 'mgr' && !only && canEditDuties(o)) return F('duties', l, txt('duties', o.f, '', `required minlength="100" maxlength="100000" aria-required="true" aria-invalid="${!!S.errs.duties}" ${S.errs.duties ? 'aria-describedby="err-duties"' : ''}`), {req:1,hint:`<span>От 100 символов. При необходимости уточни обязанности кандидата.</span>${cnt('duties', o.f, 100000)}`});
       const v = V[k](displayed), b = o.base && role !== 'cand' ? V[k](o.base) : v;
       const ch = String(v ?? '') !== String(b ?? ''); if (ch) any = true;
       if ((!v && !ch) || (only && !ch)) return '';
@@ -1185,7 +1190,7 @@ document.addEventListener('input', e => {
   if (el.dataset.m) { S.modal[el.dataset.m] = el.value; if (S.modal.err) { S.modal.err = null; render(); } upd(el); return; }
   if (el.dataset.o === 'draftN') { if (!canEditNorth(o)) return; o.draftN = el.value; if (parseNorth(el.value) != null) delete S.errs.north; render(); return; }
   if (el.dataset.o) { o[el.dataset.o] = el.value; const k = {draftN:'north'}[el.dataset.o] || el.dataset.o; if (S.errs[k]) { delete S.errs[k]; render(); } return; }
-  const k = el.dataset.f; if (!k || el.type === 'checkbox' || el.type === 'radio' || el.nodeName === 'SELECT') return;
+  const k = el.dataset.f; if (k === 'duties' && S.role !== 'rec' && !canEditDuties(o)) return; if (!k || el.type === 'checkbox' || el.type === 'radio' || el.nodeName === 'SELECT') return;
   const f = S.edit || o.f; f[k] = /salary|Sum$/.test(k) ? String(num(el.value) || '') : el.value;
   if (/salary|Sum$/.test(k)) { const n = num(el.value); el.value = n ? n.toLocaleString('ru-RU') : ''; }
   upd(el); if (S.errs[k]) { delete S.errs[k]; render(); } const T = $('[data-total]'); if (T) T.innerHTML = totalHtml({...o, f});
