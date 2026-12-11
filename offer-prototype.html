@@ -953,7 +953,7 @@ function read(o, role, {only, hidePrivate = false, hideFields = []} = {}) {
         return only ? diff : bens(o) + diff;
       }
       if (k === 'north' && role === 'hradmin' && !only && canEditNorth(o)) return northField(o);
-      if (k === 'duties' && role === 'mgr' && !only && canEditDuties(o)) return F('duties', DUTIES_LABEL, txt('duties', o.f, '', `required minlength="100" maxlength="100000" aria-required="true" aria-invalid="${!!S.errs.duties}" ${S.errs.duties ? 'aria-describedby="err-duties"' : ''}`), {req:1,action:dutiesResetButton(o),hint:`<span>От 100 символов. При необходимости уточни обязанности кандидата.</span>${cnt('duties', o.f, 100000)}`});
+      if (k === 'duties' && role === 'mgr' && !only && canEditDuties(o)) return F('duties', DUTIES_LABEL, txt('duties', o.f, '', `required minlength="100" maxlength="100000" aria-required="true" aria-invalid="${!!S.errs.duties}" ${S.errs.duties ? 'aria-describedby="err-duties"' : ''}`), {req:1,action:dutiesResetButton(o),hint:`<span>От 100 символов. При необходимости уточни обязанности кандидата</span>${cnt('duties', o.f, 100000)}`});
       const v = V[k](displayed), b = o.base && role !== 'cand' ? V[k](o.base) : v;
       const ch = String(v ?? '') !== String(b ?? ''); if (ch) any = true;
       if (['bonus','code'].includes(k) && !only && !v && !ch) return RO(l, v);
@@ -1047,8 +1047,8 @@ function seesOffer(role) {
 }
 function mine(o, role) {
   if (openAsk(o)) return role === 'hrbp' ? `<div class="mine">${commentMessage(openAsk(o).from, openAsk(o).text, {date:openAsk(o).d})}</div>` : '';
-  if (role === 'hradmin') return '<div class="note">Проверь документы кандидата и укажи северную надбавку.</div>';
-  if (role === 'mgr') return '<div class="note">Проверь условия оффера. При необходимости уточни обязанности кандидата.</div>';
+  if (role === 'hradmin') return '<div class="note">Проверь документы кандидата и укажи северную надбавку</div>';
+  if (role === 'mgr') return '<div class="note">Проверь условия оффера. При необходимости уточни обязанности кандидата</div>';
   if (role === 'benefits') return '<div class="note">Скорректируй пакет льгот по позиции</div>';
   if (role === 'hrbp') return `<div class="mine">${F('priv','Приватный комментарий для C&amp;B от HR BP', `<textarea class="inp s" id="i-priv" data-o="priv">${esc(o.priv)}</textarea>`, {hint:'Необязательно. Увидят только C&amp;B Ресурсы и C&amp;B Мотивация'})}</div>`;
   if (role === 'cbm') { const w = cbmWhy(o); return `<div class="mine"><h3>Почему оффер у тебя ${mk('Q18')}</h3><p>${esc(w.join(', '))}</p></div>`; }
@@ -1067,8 +1067,8 @@ function apprScreen({nested = false} = {}) {
   const due = q && role === 'hrbp' ? q.due : a && a.r === role ? a.due : null, di = o.base ? read(o, role, {only:true}) : '';
   const ver = S.offers.length > 1 ? `<div class="vers">${S.offers.map((x, i) => `<button data-a="ver" data-v="${i}" aria-pressed="${x === o}">Оффер версия ${x.v}</button>`).join('')}</div>` : '';
   return `${nested ? '' : approverRequest(due)}
-  <section class="card view-card">${ver}${nested ? '' : `<h2>${candidateTitle()}</h2>`}${role !== 'upper' && !readOnlyHint && ((role === 'smt' && idx < 0) || (idx < 0 && !q)) ? `<div class="note">Оффер доступен для просмотра, решение не требуется. ${mk('Q24')}</div>` : ''}<div class="view-content">
-  ${readOnlyHint ? '<div class="note">Проверь условия оффера.</div>' : ''}
+  <section class="card view-card">${ver}${nested ? '' : `<h2>${candidateTitle()}</h2>`}${role !== 'upper' && !readOnlyHint && ((role === 'smt' && idx < 0) || (idx < 0 && !q)) ? `<div class="note">Оффер доступен для просмотра, решение не требуется ${mk('Q24')}</div>` : ''}<div class="view-content">
+  ${readOnlyHint ? '<div class="note">Проверь условия оффера</div>' : ''}
   ${my && isLast && !commentBelow && !q ? mine(o, role) : ''}${isLast && di ? `<div class="note p"><b>Что изменилось относительно ${esc(o.baseT)} ${mk('Q09')}</b><div style="display:flex;flex-direction:column;gap:16px;margin-top:12px">${di}</div></div>` : ''}${qaHtml(o, role)}${read(o, role, {hidePrivate:commentBelow})}${commentBelow ? mine(o, role) : ''}</div>
   ${my && isLast ? `<div class="bar view-actions" role="group" aria-label="Действия по офферу"><div class="acts">${q ? '<button class="btn" data-a="m" data-v="answer">Ответить</button>' : `${['cbr','cbm'].includes(role) ? '<button class="btn t" data-a="m" data-v="ask">Отправить HR BP</button>' : ''}<button class="btn o" data-a="m" data-v="back">Вернуть на доработку</button><button class="btn" data-a="approve">Согласовать</button>`}</div></div>` : ''}</section>
   ${nested ? '' : reqInfo()+stepper(last)}`;
