@@ -61,7 +61,7 @@ h2{font:600 26px/32px var(--font)}h3{font:600 20px/26px var(--font)}
 .candidate-label{display:block;margin-bottom:8px;color:#666b74;font:400 18px/24px var(--font)}.candidate-name{display:block;overflow-wrap:anywhere}
 .view-content,.read-form{display:flex;flex-direction:column;gap:var(--view-group-gap);min-width:0}
 .read-form .read-group{gap:var(--view-field-gap);min-width:0}.read-form .f{gap:8px;min-width:0}.read-form .lbl{line-height:24px;overflow-wrap:anywhere}.read-form .ro{font-weight:400;line-height:24px}
-.read-form>.read-group+.read-group,.grey>.grp+.grp,.view-content>:is(.read-form,.mine,.grp):not(:first-child),.read-view>.candidate-preview,.request-summary>.request-general{border-top:1px solid rgba(21,22,23,.07);padding-top:32px;margin-top:calc(32px - var(--divider-gap,32px))}
+.read-form>.read-group+.read-group,.grey>.grp+.grp,.view-content>:is(.read-form,.mine,.grp,.candidate-preview):not(:first-child),.read-view>.candidate-preview,.request-summary>.request-general{border-top:1px solid rgba(21,22,23,.07);padding-top:32px;margin-top:calc(32px - var(--divider-gap,32px))}
 .grey>.grp+.grp,.read-view>.candidate-preview{--divider-gap:24px}.request-summary>.request-general{--divider-gap:40px}
 .grey>.grp+.grp>h3{padding-top:0}
 .read-form .bens{display:flex;flex-direction:column;gap:var(--view-field-gap);min-width:0}.read-form .file{flex-wrap:wrap}.read-form .file b{white-space:normal;overflow-wrap:anywhere}
@@ -459,7 +459,8 @@ const Interview = {
       if(value==='back')return current && activeRole;
       if(value==='ask')return current && activeRole && ['cbr','cbm'].includes(this.role);
       if(value==='answer')return current && this.role==='hrbp' && !!openAsk(o);
-      if(['recBack','sendCand','preview'].includes(value))return this.role==='rec' && current && o.status==='approval' && o.agreed;
+      if(value==='preview')return canPreviewOffer(vw() || cur());
+      if(['recBack','sendCand'].includes(value))return this.role==='rec' && current && o.status==='approval' && o.agreed;
       if(['cancelOffer','deadline','refusal','estaff'].includes(value))return false;
       if(['hist','mail'].includes(value))return this.role==='rec';
     }
