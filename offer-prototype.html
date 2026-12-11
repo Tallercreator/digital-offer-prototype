@@ -303,7 +303,7 @@ const Interview = {
       if(!['c1','c2'].includes(entry.open))entry.open=null;
       if(entry.open)entry.active=entry.open;
       this.syncRequest(entry,entry.state.req);
-      for(const person of this.people(entry)){person.state.panel=false;person.state.marks=false;person.state.role=this.role;person.state.toast=null;person.state.positionMenu=null;}
+      for(const person of this.people(entry)){if(!person.state.req.temp){for(const offer of person.state.offers)if(['forming','rework'].includes(offer.status))offer.f.ctype='Бессрочный';if(person.state.edit)person.state.edit.ctype='Бессрочный';}person.state.panel=false;person.state.marks=false;person.state.role=this.role;person.state.toast=null;person.state.positionMenu=null;}
     }
     this.preparing=false;clearTimeout(toast.h);
     const requested=location.hash.slice(1).split('/')[0];this.selected=Object.hasOwn(this.entries,requested)?requested:restored?saved.selected:Object.keys(this.entries)[0];
@@ -428,6 +428,7 @@ const Interview = {
   },
   canEdit(el) {
     if(['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o))return false;
+    if(el.dataset.f==='ctype' && !S.req.temp)return false;
     if(this.preparing)return true;
     if(el.isConnected===false)return false;
     const o=cur(),current=vw()===o;
@@ -441,6 +442,7 @@ const Interview = {
     if(this.preparing)return true;
     const o=cur(),current=vw()===o,activeRole=active(o)?.r===this.role && !openAsk(o);
     if(['role','preset','goal','marks','panel','resetAll','candA','park','confSend','cDemo','cDel'].includes(action))return false;
+    if(action==='completeRequest')return this.role==='rec' && canCompleteRequest();
     if(action==='dutiesReset')return current && canResetDuties(o);
     if(action==='approve')return current && activeRole;
     if(action==='send')return this.role==='rec' && ['forming','rework'].includes(o.status);
@@ -448,6 +450,7 @@ const Interview = {
     if(['delScan','demoScans','positionOpen','positionToggle','positionChoose'].includes(action))return this.role==='rec' && current && ['forming','rework'].includes(o.status);
     if(['deadline','refusal','estaff'].includes(action))return false;
     if(action==='m') {
+      if(value==='completeRequest')return this.role==='rec' && canCompleteRequest();
       if(value==='back')return current && activeRole;
       if(value==='ask')return current && activeRole && ['cbr','cbm'].includes(this.role);
       if(value==='answer')return current && this.role==='hrbp' && !!openAsk(o);
@@ -591,6 +594,7 @@ function resetDuties() {
   (S.edit || o.f).duties = dutiesSource(o); delete S.errs.duties; render();
 }
 
+const contractType = o => S.req.temp ? o.f.ctype : 'Бессрочный';
 const canEditNorth = o => o === cur() && vw() === o && S.role === 'hradmin' && active(o)?.r === 'hradmin' && !openAsk(o);
 function northPreview(o) {
   return canEditNorth(o) && o.draftN !== undefined ? {...o, north:parseNorth(o.draftN), northCity:workCity(o.f)} : o;
@@ -716,13 +720,13 @@ const V = {
   salary:o=>num(o.f.salary)?rub(num(o.f.salary)):'',rk:o=>D(o).rk?`${D(o).rk}%`:'',north:o=>D(o).north?(D(o).nv!=null?`${D(o).nv}%`:'Будет указана HR Admin в процессе согласования оффера.'):'',
   guar:o=>o.f.guar?`${rub(num(o.f.guarSum))}, ${o.f.guarPer==='Иное'?o.f.guarPerOther:o.f.guarPer}`:'',guarWhy:o=>o.f.guar?(o.f.guarWhy==='Иное'?o.f.guarWhyOther:o.f.guarWhy):'',admin:o=>o.f.admin?rub(num(o.f.adminSum)):'',
   total:o=>D(o).total!=null?rub(D(o).total):'Будет рассчитан после указания северной надбавки',bonus:o=>o.f.bonus,vac:o=>D(o).vac,
-  probation:o=>o.f.probation,goals:o=>o.f.goals,ctype:o=>o.f.ctype,creason:o=>o.f.ctype==='Срочный'?reason():'',cend:o=>cend(o),empl:o=>o.f.empl,
+  probation:o=>o.f.probation,goals:o=>o.f.goals,ctype:o=>contractType(o),creason:o=>contractType(o)==='Срочный'?reason():'',cend:o=>cend(o),empl:o=>o.f.empl,
   duties:o=>o.f.duties,mentor:o=>o.f.mentor?o.f.mentorName:'',days:o=>o.f.days,comment:o=>o.f.comment,
   needCorr:o=>o.f.needCorr?'Да':'',corr:o=>o.f.needCorr?o.f.corr:'',comB:o=>o.comB,priv:o=>o.priv,
   reqHRBP:o=>S.req.mass?(o.f.reqHRBP?'Да':'Нет'):'',reqMgr:o=>S.req.mass?(o.f.reqMgr?'Да':'Нет'):'',
 };
 const reason = () => S.req.temp === 'project' ? 'Проект: Приказ № 6547' : S.req.temp === 'decree' ? 'Длительное отсутствие/декрет' : '';
-const cend = o => o.f.ctype !== 'Срочный' ? '' : S.req.temp === 'decree' ? 'До момента выхода на работу основного работника (Захарова Е. В.)' : o.f.cend ? o.f.cend.split('-').reverse().join('.') : '';
+const cend = o => contractType(o) !== 'Срочный' ? '' : S.req.temp === 'decree' ? 'До момента выхода на работу основного работника (Захарова Е. В.)' : o.f.cend ? o.f.cend.split('-').reverse().join('.') : '';
 const GROUPS = [
   ['Позиция',[['dep','Подразделение'],['pos','Должность'],['adep','Подразделение Agile'],['arole','Agile роль'],['apos','Agile должность'],['grade','Грейд'],['code','Код должности']]],
   ['Место и режим',[['city','Город работы'],['place','Место работы'],['format','Формат работы'],['mode','Режим работы'],['sched','График работы']]],
@@ -759,7 +763,7 @@ function validate(o) {
   if (f.admin) sum('adminSum'); if (d.needNorth && !f.scans.length) e.scans = 'Приложи сканы: без них HR Admin не сможет указать надбавку';
   if (f.sched === 'Иной') { need('schedOther'); len('schedOther', 2, 256); }
   len('goals', 100, 5000); len('duties', 100, 100000); len('comment', 2, 5000);
-  if (f.ctype === 'Срочный') { if (!S.req.temp) e.ctype = 'В заявке на подбор нет причины срочного договора'; if (S.req.temp === 'project') { if (!f.cend) e.cend = 'Укажи дату'; else if (new Date(f.cend) < new Date(dd(now()).split('.').reverse().join('-'))) e.cend = 'Нельзя выбрать прошедшую дату'; } }
+  if (contractType(o) === 'Срочный') { if (S.req.temp === 'project') { if (!f.cend) e.cend = 'Укажи дату'; else if (new Date(f.cend) < new Date(dd(now()).split('.').reverse().join('-'))) e.cend = 'Нельзя выбрать прошедшую дату'; } }
   if (f.needCorr) { need('corr', 'Опиши, что нужно изменить'); len('corr', 2, 5000); }
   if (f.mentor) { need('mentorName', 'Выбери наставника'); if (f.mentorName.trim() && !MENTORS.includes(f.mentorName.trim())) e.mentorName = 'Выбери наставника из списка сотрудников'; }
   return e;
@@ -768,7 +772,7 @@ function validate(o) {
 /* ---------- действия процесса ---------- */
 function start(o, i) { const s = o.stages[i]; s.st = 'cur'; s.due = +workD(now()); note(s.r, 'Согласование оффера', `Обработай заявку до 23:59 ${dd(s.due)}`); }
 function send() {
-  const o = cur(); S.errs = validate(o);
+  const o = cur(); if (!S.req.temp) o.f.ctype = 'Бессрочный'; S.errs = validate(o);
   if (Object.keys(S.errs).length) { toast(`Проверь поля: ${Object.keys(S.errs).length}`); render(); const el = $('.bad'); if (el) el.scrollIntoView({block:'center'}); return; }
   tick();
   if (o.sent) { o.base = o.sent; o.baseT = 'прошлой отправки'; }
@@ -817,6 +821,38 @@ function answer(text, files = []) {
   const s = active(o); if (s) s.due = +workD(now()); log(o, ROLES.hrbp.p, 'HR BP ответил на вопрос', text); note(q.from, 'Ответ HR BP по офферу', text); S.modal = null; toast('Ответ отправлен', q.from); goTop();
 }
 const candDL = o => { const x = addD(now(), parseInt(o.f.days)); x.setHours(23, 59, 59); return x; };
+function hasAcceptedOffer() {
+  const people = candidatePool() ? candidatePool().people() : [{state:S}];
+  return people.some(person => person.state.offers.some(o => o.status === 'accepted'));
+}
+const canCompleteRequest = () => S.role === 'rec' && !S.req.completion;
+function openCompleteRequest() {
+  if (!canCompleteRequest()) return;
+  if (hasAcceptedOffer()) return completeRequest('');
+  S.modal = {k:'completeRequest',text:''}; render();
+}
+function completeRequest(reason = '') {
+  if (!canCompleteRequest()) return;
+  const text = String(reason).trim(), accepted = hasAcceptedOffer();
+  if ((!accepted && !text) || text.length > 512) {
+    if (!S.modal || S.modal.k !== 'completeRequest') S.modal = {k:'completeRequest',text};
+    S.modal.err = !text ? 'Напиши причину исполнения заявки' : 'Не больше 512 символов';
+    render(); $('#i-mc')?.focus(); return;
+  }
+  tick();
+  const recipients = [...new Set([S.req.author,S.req.initiator].filter(Boolean))];
+  S.req.completion = {d:+now(),by:ROLES.rec.p,text,recipients,acceptedOffer:accepted};
+  for (const name of recipients) {
+    const role = Object.keys(ROLES).find(role => ROLES[role].p === name);
+    if (role) note(role,'Заявка на подбор исполнена',text || `Заявка № ${S.req.no} исполнена после принятия оффера кандидатом`);
+  }
+  S.modal = null; S.reqOpen = true; toast('Заявка исполнена'); render();
+}
+function requestCompletionInfo() {
+  const completion = S.req.completion; if (!completion) return '';
+  const visible = S.role === 'rec' || completion.recipients.includes(ROLES[S.role]?.p);
+  return RO('Статус заявки','Исполнена') + RO('Дата исполнения',dt(completion.d)) + (visible && completion.text ? `<div class="f"><div class="lbl">Причина исполнения заявки</div>${commentMessage(completion.by,completion.text)}</div>` : '');
+}
 function sendCand() { const o = cur(); tick(); o.dl = +candDL(o); setSt(o, 'candidate'); log(o, ROLES.rec.p, 'Отправлен кандидату', `Ответ до 23:59 ${dd(o.dl)}`); if (o.f.duties !== S.req.duties) { S.req.duties = o.f.duties; log(o, 'Space', 'Обязанности в заявке на подбор заменены на актуальные'); } S.modal = null; toast('Оффер отправлен кандидату: e-mail и SMS'); goTop(); }
 function candAct(k) { const o = cur(); if (!o || o.status !== 'candidate') return; tick(); if (['declined','expired'].includes(k)) o.refusal = null; setSt(o, k); if (o.conf) confAct(k); const T = {accepted:'Кандидат принял оффер',declined:'Кандидат отклонил оффер',expired:'Кандидат не ответил в срок'}[k]; log(o, 'Кандидат', T); if (!o.conf) note('rec', T, candidateName()); if (k === 'accepted') log(o, '1С HR', 'Создан предприём (запись)'); S.role = 'rec'; toast(T); goTop(); }
 function cancel() { const o = cur(); tick(); const done = new Set(o.stages.filter(s => s.st === 'done' || s.st === 'cur').map(s => s.r)); o.stages.forEach(s => { if (s.st === 'cur') s.st = 'wait'; }); setSt(o, 'cancelled'); log(o, 'E-staff', 'Отмена оффера'); [...done].forEach(r => note(r, 'Отмена оффера', 'Подробности смотри в заявке.')); toast(o.conf ? 'E-staff: «Отмена оффера»' : 'E-staff: «Отмена оффера». Прошедшие этапы уведомлены'); goTop(); }
@@ -932,8 +968,8 @@ function form(o, only) {
     (only ? RO('Гарант новичка', V.guar(oo) || 'Нет') + RO('Административная премия', V.admin(oo) || 'Нет') : chk('guar', f, 'Гарант новичка') + (f.guar ? `<div class="nest">${F('guarWhy','Обоснование гаранта новичка', sel('guarWhy', f, DICT.guarWhy), {req:1})}${f.guarWhy === 'Иное' ? F('guarWhyOther','Опиши обоснование', inp('guarWhyOther', f), {req:1}) : ''}${F('guarSum','Сумма', money('guarSum', f), {req:1})}${F('guarPer','Период выплаты', sel('guarPer', f, DICT.guarPer), {req:1})}${f.guarPer === 'Иное' ? F('guarPerOther','Опиши период', inp('guarPerOther', f), {req:1}) : ''}</div>` : '') + chk('admin', f, 'Административная премия') + (f.admin ? `<div class="nest">${F('adminSum','Сумма', money('adminSum', f), {req:1})}</div>` : '')) +
     `<div class="f"><div class="lbl">Совокупный ежемесячный доход (gross) ${mk('Q05','Q20')}</div><div class="ro" data-total>${totalHtml(oo)}</div></div>` + RO('Целевой бонус (%)', f.bonus) + RO('Отпуск', d.vac));
   const doc = G('Договор', E('probation','Испытательный срок', sel('probation', f, DICT.probation), {req:1}) + F('goals','Цели на испытательный срок', txt('goals', f), {hint:`<span>От 100 символов. Если оставить пустым, дальше поле не показываем</span>${cnt('goals', f, 5000)}`}) +
-    (only ? RO('Тип договора', f.ctype) : `<div class="f ${S.errs.ctype ? 'bad' : ''}" role="radiogroup" aria-label="Тип договора"><div class="lbl">Тип договора <span class="req">*</span> ${mk('Q26')}</div><div class="rds">${['Бессрочный','Срочный'].map(x => `<label class="ck rd"><input type="radio" name="ctype" data-f="ctype" data-r="1" value="${x}" ${f.ctype === x ? 'checked' : ''}><i></i>${x}</label>`).join('')}</div></div>`) +
-    (f.ctype === 'Срочный' ? (r.temp ? RO('Причина срочного трудового договора', reason()) + (r.temp === 'project' ? E('cend','Дата окончания срочного трудового договора', `<input type="date" class="inp" id="i-cend" data-f="cend" value="${f.cend}">`, {req:1}) : RO('Дата окончания срочного трудового договора', cend(oo))) : '<div class="note w"><b>В заявке на подбор нет причины срочного договора</b>Верни тип «Бессрочный» или уточни заявку: причина подтягивается оттуда.</div>') : '') + E('empl','Вид занятости', sel('empl', f, DICT.empl), {req:1}));
+    (only || !r.temp ? RO('Тип договора', contractType(oo)) : `<div class="f ${S.errs.ctype ? 'bad' : ''}" role="radiogroup" aria-label="Тип договора"><div class="lbl">Тип договора <span class="req">*</span> ${mk('Q26')}</div><div class="rds">${['Бессрочный','Срочный'].map(x => `<label class="ck rd"><input type="radio" name="ctype" data-f="ctype" data-r="1" value="${x}" ${f.ctype === x ? 'checked' : ''}><i></i>${x}</label>`).join('')}</div></div>`) +
+    (r.temp && contractType(oo) === 'Срочный' ? RO('Причина срочного трудового договора', reason()) + (r.temp === 'project' ? E('cend','Дата окончания срочного трудового договора', `<input type="date" class="inp" id="i-cend" data-f="cend" value="${f.cend}">`, {req:1}) : RO('Дата окончания срочного трудового договора', cend(oo))) : '') + E('empl','Вид занятости', sel('empl', f, DICT.empl), {req:1}));
   const dut = G('Обязанности и наставник', F('duties',DUTIES_LABEL, txt('duties', f), {req:1,action:dutiesResetButton(o),comparison:was('duties', r.duties),hint:`<span>После отправки оффера кандидату заменят обязанности в заявке на подбор</span>${cnt('duties', f, 100000)}`}) + (only ? (f.mentor ? RO('ФИО наставника', f.mentorName) : '') : `<div class="rds">${chk('mentor', f, 'Требуется наставник')}<span class="tip" tabindex="0" style="align-self:center"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiB2aWV3Qm94PSIwIDAgMTYgMTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJPVFAtaWNvbi0xNngxNi1pbmZvIj4KPHBhdGggaWQ9IlZlY3RvciIgZD0iTTggMTEuNVY3TTggNC4yNjVDNy44NzAyMSA0LjI2NSA3Ljc2NSA0LjM3MDIxIDcuNzY1IDQuNU04IDQuMjY1QzguMTI5NzkgNC4yNjUgOC4yMzUgNC4zNzAyMSA4LjIzNSA0LjVNOCA0LjI2NVY0LjczNU03Ljc2NSA0LjVDNy43NjUgNC42Mjk3OSA3Ljg3MDIxIDQuNzM1IDggNC43MzVNNy43NjUgNC41SDguMjM1TTggNC43MzVDOC4xMjk3OSA0LjczNSA4LjIzNSA0LjYyOTc5IDguMjM1IDQuNU0xNS41IDhDMTUuNSAxMi4xNDIxIDEyLjE0MjEgMTUuNSA4IDE1LjVDMy44NTc4NiAxNS41IDAuNSAxMi4xNDIxIDAuNSA4QzAuNSAzLjg1Nzg2IDMuODU3ODYgMC41IDggMC41QzEyLjE0MjEgMC41IDE1LjUgMy44NTc4NiAxNS41IDhaIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZT0iIzUyNTI1MiIvPgo8L2c+Cjwvc3ZnPgo=" alt="Подсказка" width="16" height="16"><span>Если найм осуществляется на стажерскую позицию</span></span> ${mk('Q34')}</div>` + (f.mentor ? F('mentorName','ФИО наставника', `<input class="inp srch" id="i-mentorName" data-f="mentorName" list="ml" aria-required="true" aria-invalid="${!!S.errs.mentorName}" ${S.errs.mentorName ? 'aria-describedby="err-mentorName"' : ''} value="${esc(f.mentorName)}"><datalist id="ml">${MENTORS.map(m => `<option value="${esc(m)}">`).join('')}</datalist>`, {req:1,hint:'Поиск по ФИО, должности или табельному номеру'}) : '')));
   const ben = G('Пакет привилегий и льгот для кандидата', bens(oo) + (only ? '' : chk('needCorr', f, 'Нужны корректировки пакета') + (f.needCorr ? F('corr','Описание корректировок', txt('corr', f, 's'), {req:1,m:mk('Q03'),hint:`<span>Описание увидит Отдел развития немонетарных программ</span>${cnt('corr', f, 5000)}`}) : '')) + (o.comB ? commentField('Комментарий для согласующих по Пакету привилегий и льгот', 'benefits', o.comB) : ''));
   const ans = G('Ответ кандидата', F('days','Кол-во дней на принятие решения по офферу кандидатом', sel('days', f, DICT.days), {req:1,m:mk('Q15'),hint:`Если отправить кандидату сегодня, ответ ждём до 23:59 ${dd(candDL(oo))}, Мск`}) + (only ? commentField('Комментарий для согласующих', 'rec', f.comment) : F('comment','Комментарий для согласующих', txt('comment', f, 's')) + (r.mass ? chk('reqHRBP', f, 'Требуется согласование HR BP') + chk('reqMgr', f, 'Требуется согласование Руководителя') + mk('Q04') : '')));
@@ -1037,7 +1073,7 @@ function reqInfo() {
     ['Код должности', r.code],
     ['Обязанности', r.duties],
   ];
-  return `<div class="request-info"><section class="card"><h2><button class="acc" data-a="req" aria-expanded="${S.reqOpen}" aria-controls="request-details request-position"><span>Информация о заявке</span>${ic(S.reqOpen ? 'up' : 'down')}</button></h2><div class="request-info-fields" id="request-details" ${S.reqOpen ? '' : 'hidden'}>${requestFields.map(([label,value]) => RO(label,value)).join('')}</div></section><section class="card" id="request-position" aria-labelledby="request-position-title" ${S.reqOpen ? '' : 'hidden'}><h2 id="request-position-title">Информация о позиции</h2><div class="request-info-fields">${positionFields.map(([label,value]) => RO(label,value)).join('')}</div></section></div>`;
+  return `<div class="request-info"><section class="card"><h2><button class="acc" data-a="req" aria-expanded="${S.reqOpen}" aria-controls="request-details request-position"><span>Информация о заявке</span>${ic(S.reqOpen ? 'up' : 'down')}</button></h2><div class="request-info-fields" id="request-details" ${S.reqOpen ? '' : 'hidden'}>${requestFields.map(([label,value]) => RO(label,value)).join('')}${requestCompletionInfo()}</div></section><section class="card" id="request-position" aria-labelledby="request-position-title" ${S.reqOpen ? '' : 'hidden'}><h2 id="request-position-title">Информация о позиции</h2><div class="request-info-fields">${positionFields.map(([label,value]) => RO(label,value)).join('')}</div></section></div>`;
 }
 
 function recScreen() {
@@ -1046,7 +1082,7 @@ function recScreen() {
   return `<section class="card"><button class="back" data-a="full">${ic('expand')}${S.full ? 'Свернуть' : 'Развернуть'}</button><div class="hero">${esc(DEPS[r.dep].pos[r.pos].t)}</div><div class="meta"><span>№ ${r.no}</span><span>Дата создания: ${r.created}</span>${r.segment === 'SMT' ? '' : `<span>${esc(r.segment || (r.mass ? 'МАСС' : 'ГО'))}</span>`}${r.conf ? '<span>Конфиденциальная</span>' : ''}</div>
   <div style="margin-top:32px;max-width:681px"><div class="f"><div class="hl" style="align-items:center"><label class="lbl" for="i-rec">Ответственный рекрутер</label><button class="btn" style="min-height:32px;padding:4px 24px;border-radius:8px" disabled>Назначить</button></div><select class="inp" id="i-rec"><option>${ROLES.rec.p}</option></select></div></div></section>
   <section class="card"><h2>Карточки кандидатов</h2>${candidatePool() ? candidatePool().cards('rec') : candCard('c1', candidateTitle(), o && !(cur().conf && cur().status === 'forming') ? tagOf(cur()) : '<span class="tag g">Проверка СБ пройдена</span>', body)}
-  <div class="acts" style="margin-top:32px"><button class="btn" data-a="stub">Исполнить заявку</button><button class="btn o" data-a="stub" ${lock ? 'disabled' : ''}>Отправить на доработку</button>${lock ? '<span class="hint">Оффер у кандидата, вернуть заявку на доработку нельзя</span>' : ''}</div></section>
+  <div class="acts" style="margin-top:32px"><button class="btn" data-a="completeRequest" ${r.completion ? 'disabled' : ''}>${r.completion ? 'Заявка исполнена' : 'Исполнить заявку'}</button><button class="btn o" data-a="stub" ${lock || r.completion ? 'disabled' : ''}>Отправить на доработку</button>${lock ? '<span class="hint">Оффер у кандидата, вернуть заявку на доработку нельзя</span>' : ''}</div></section>
   ${reqInfo()}${candidatePool() ? '' : '<div style="padding:0 40px"><button class="lnk" data-a="m" data-v="hist"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiB2aWV3Qm94PSIwIDAgMTYgMTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJPVFAtaWNvbi0xNngxNi1iaWxsLWhpc3RvcnkiPgo8cGF0aCBpZD0iVmVjdG9yIiBkPSJNOC4zMjI0NSAxNC40OTgxQzExLjkwOCAxNC41ODQyIDE0Ljg3NzkgMTEuNzA2MyAxNC45OTY0IDguMTE5NDFDMTUuMTE0OSA0LjUzMjQ3IDEyLjI2NDIgMS41ODggOC42Nzg2NyAxLjUwMTg4QzUuMDkzMTUgMS40MTU3NyAyLjEyMzE5IDQuMjkzNjYgMi4wMDQ2OCA3Ljg4MDU5QzEuOTQzODEgOS40Njk4MiAyLjUgMTEuNSAzLjUgMTIuNUwxIDExLjVNOCA0LjVWNy44MzMzM0wxMSAxMC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZT0iI0EwNkVDNSIvPgo8L2c+Cjwvc3ZnPgo=" alt="" width="16" height="16">Посмотреть всю историю</button></div>'}${!candidatePool() && o && !o.conf && ['forming','rework'].includes(o.status) && o === cur() ? stepper(o) : ''}`;
 }
 function seesOffer(role) {
@@ -1098,6 +1134,7 @@ function modal() {
       const renew = m.mode === 'renew', bounds = deadlineBounds(o, m.mode);
       return W(`E-staff: ${renew ? 'возобновить' : 'продлить'} оффер`, `<p>${renew ? 'Кандидат снова сможет принять или отклонить оффер. Ему придут e-mail и SMS.' : 'Кандидат получит письмо с новым сроком ответа.'}</p><div class="f ${m.err ? 'bad' : ''}"><label for="i-deadline">Новая дата ответа <span class="req" aria-hidden="true">*</span></label><input class="inp" type="date" id="i-deadline" data-m="date" value="${esc(m.date)}" min="${bounds.min}" max="${bounds.max}" aria-required="true" aria-invalid="${!!m.err}" aria-describedby="deadline-hint${m.err ? ' deadline-error' : ''}"><div class="hint" id="deadline-hint">Ответ до 23:59 выбранной даты, Мск. Доступный период: ${dd(bounds.min + 'T12:00:00')} — ${dd(bounds.max + 'T12:00:00')}.</div>${m.err ? `<div class="err" id="deadline-error" role="alert">${esc(m.err)}</div>` : ''}</div>${mk('Q14')}`, `<button class="btn" data-a="mOk">${renew ? 'Возобновить оффер' : 'Продлить срок'}</button>${no}`);
     }
+    case 'completeRequest': return W('Напиши причину исполнения заявки', C('Комментарий для автора и инициатора заявки','Комментарий сохранится в заявке и будет доступен автору и инициатору'), `<button class="btn" data-a="mOk">Исполнить заявку</button>${no}`);
     case 'refusal': return W('E-staff: причина отказа', `<p>${o.status === 'expired' ? 'Кандидат не ответил в срок.' : 'Кандидат отклонил оффер.'}</p>` + C('Причина отказа', 'Причина сохранится в карточке и истории оффера'), `<button class="btn" data-a="mOk">Сохранить причину</button>${no}`);
     case 'cancelOffer': return W('Отменить оффер?', '<p>Предложение будет отменено. Участники, уже получившие доступ к нему, получат уведомление.</p>', `<button class="btn" data-a="mOk">Отменить оффер</button>${no}`);
     case 'back': return W('Вернуть оффер на доработку?', C('Комментарий', 'Рекрутер получит его по e-mail и увидит в форме'), `<button class="btn" data-a="mOk">Вернуть на доработку</button>${no}`);
@@ -1169,6 +1206,7 @@ function hash() { const h = `#${S.preset}/${S.role}`; if (location.hash !== h) h
 
 /* ---------- события ---------- */
 const A = {
+  completeRequest:openCompleteRequest,
   dutiesReset:resetDuties,
   employee:role => { if (!ROLES[role]) return; S.modal = {k:'employee', role}; render(); },
   candidateSelect:v => { if (isInterview()) Interview.select(v); },
@@ -1184,10 +1222,10 @@ const A = {
   full:() => { S.full = !S.full; render(); }, tab:v => { S.tab = v; render(); }, cand:v => { S.open = S.open === v ? null : v; render(); }, req:() => { S.reqOpen = !S.reqOpen; render(); },
   bell:() => { S.bell = !S.bell; if (!S.bell) S.seen[S.role] = +now(); render(); }, ver:v => { S.view = +v; S.edit = null; render(); },
   send, approve, m:v => { S.modal = {k:v, text:''}; render(); }, close:() => { if (S.modal && S.modal.k === 'estaff') S.errs = {}; S.modal = null; render(); },
-  mOk:() => { const m = S.modal; if (!m) return; if (m.k === 'deadline') return saveDeadline(); if (m.k === 'refusal') return saveRefusal(); const t = (m.text || '').trim(); if (['back','ask','answer'].includes(m.k) && (t.length < 2 || t.length > 512)) { m.err = 'Напиши от 2 до 512 символов'; render(); const x = $('#i-mc'); if (x) x.focus(); return; }
+  mOk:() => { const m = S.modal; if (!m) return; if (m.k === 'deadline') return saveDeadline(); if (m.k === 'refusal') return saveRefusal(); if (m.k === 'completeRequest') return completeRequest(m.text); const t = (m.text || '').trim(); if (['back','ask','answer'].includes(m.k) && (t.length < 2 || t.length > 512)) { m.err = 'Напиши от 2 до 512 символов'; render(); const x = $('#i-mc'); if (x) x.focus(); return; }
     if (m.k === 'cancelOffer') { S.modal = null; cancel(); } else if (m.k === 'back') giveBack(t); else if (m.k === 'recBack') giveBack(''); else if (m.k === 'ask') ask(t); else if (m.k === 'answer') answer(t, m.files || []); else if (m.k === 'sendCand') sendCand(); },
   edit:() => { S.edit = cl(cur().f); S.errs = {}; goTop(); }, editCancel:() => { S.edit = null; S.errs = {}; goTop(); },
-  editSave:() => { const o = cur(), x = {...o, f:S.edit}; S.errs = validate(x); if (Object.keys(S.errs).length) { render(); const el = $('.bad'); if (el) el.scrollIntoView({block:'center'}); return; } const ch = EDIT.filter(k => S.edit[k] !== o.f[k]); if (ch.length) { tick(); const L = Object.fromEntries(GROUPS.flatMap(g => g[1])); o.f = S.edit; log(o, ROLES.rec.p, 'Правка согласованного оффера', [...new Set(ch.map(k => L[k] || L[k.replace('Other', '')]))].join(', ')); } S.edit = null; toast(ch.length ? 'Сохранено. Данные обновились у всех участников' : 'Изменений нет'); goTop(); },
+  editSave:() => { const o = cur(); if (!S.req.temp) S.edit.ctype = 'Бессрочный'; const x = {...o, f:S.edit}; S.errs = validate(x); if (Object.keys(S.errs).length) { render(); const el = $('.bad'); if (el) el.scrollIntoView({block:'center'}); return; } const ch = EDIT.filter(k => S.edit[k] !== o.f[k]); if (ch.length) { tick(); const L = Object.fromEntries(GROUPS.flatMap(g => g[1])); o.f = S.edit; log(o, ROLES.rec.p, 'Правка согласованного оффера', [...new Set(ch.map(k => L[k] || L[k.replace('Other', '')]))].join(', ')); } S.edit = null; toast(ch.length ? 'Сохранено. Данные обновились у всех участников' : 'Изменений нет'); goTop(); },
   demoScans:() => { cur().f.scans = cl(DOCS); delete S.errs.scans; render(); }, delScan:v => { cur().f.scans.splice(+v, 1); render(); },
   file:v => { toast(`«${v}»: просмотр файла вне прототипа`); render(); }, pdf:() => { toast('PDF в прототипе не формируется'); render(); }, stub:() => { toast('Вне прототипа'); render(); },
 };
@@ -1217,6 +1255,7 @@ function upd(el) { const k = el.dataset.cnt || el.dataset.f || 'mc', c = documen
 document.addEventListener('input', e => {
   const el = e.target, o = cur();
   if (['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o)) return;
+  if (el.dataset.f === 'ctype' && !S.req.temp) return;
   if (isInterview() && !Interview.canEdit(el)) return;
   if (S.role === 'benefits' && !el.dataset.m) return;
   if (el.dataset.position) {
@@ -1236,6 +1275,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target, o = cur();
   if (['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o)) return;
+  if (el.dataset.f === 'ctype' && !S.req.temp) return;
   if (isInterview() && !Interview.canEdit(el)) return;
   if (S.role === 'benefits' && !el.dataset.m) return;
   if (el.dataset.m && S.modal) { S.modal[el.dataset.m] = el.value; if (S.modal.err) { S.modal.err = null; render(); } return; }

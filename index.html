@@ -308,7 +308,7 @@ const Interview = {
       if(!['c1','c2'].includes(entry.open))entry.open=null;
       if(entry.open)entry.active=entry.open;
       this.syncRequest(entry,entry.state.req);
-      for(const person of this.people(entry)){person.state.panel=false;person.state.marks=false;person.state.role=this.role;person.state.toast=null;person.state.positionMenu=null;}
+      for(const person of this.people(entry)){if(!person.state.req.temp){for(const offer of person.state.offers)if(['forming','rework'].includes(offer.status))offer.f.ctype='Бессрочный';if(person.state.edit)person.state.edit.ctype='Бессрочный';}person.state.panel=false;person.state.marks=false;person.state.role=this.role;person.state.toast=null;person.state.positionMenu=null;}
     }
     this.preparing=false;clearTimeout(toast.h);
     const requested=location.hash.slice(1).split('/')[0];this.selected=Object.hasOwn(this.entries,requested)?requested:restored?saved.selected:Object.keys(this.entries)[0];
@@ -433,6 +433,7 @@ const Interview = {
   },
   canEdit(el) {
     if(['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o))return false;
+    if(el.dataset.f==='ctype' && !S.req.temp)return false;
     if(this.preparing)return true;
     if(el.isConnected===false)return false;
     const o=cur(),current=vw()===o;
@@ -446,6 +447,7 @@ const Interview = {
     if(this.preparing)return true;
     const o=cur(),current=vw()===o,activeRole=active(o)?.r===this.role && !openAsk(o);
     if(['role','preset','goal','marks','panel','resetAll','candA','park','confSend','cDemo','cDel'].includes(action))return false;
+    if(action==='completeRequest')return this.role==='rec' && canCompleteRequest();
     if(action==='dutiesReset')return current && canResetDuties(o);
     if(action==='approve')return current && activeRole;
     if(action==='send')return this.role==='rec' && ['forming','rework'].includes(o.status);
@@ -453,6 +455,7 @@ const Interview = {
     if(['delScan','demoScans','positionOpen','positionToggle','positionChoose'].includes(action))return this.role==='rec' && current && ['forming','rework'].includes(o.status);
     if(['deadline','refusal','estaff'].includes(action))return false;
     if(action==='m') {
+      if(value==='completeRequest')return this.role==='rec' && canCompleteRequest();
       if(value==='back')return current && activeRole;
       if(value==='ask')return current && activeRole && ['cbr','cbm'].includes(this.role);
       if(value==='answer')return current && this.role==='hrbp' && !!openAsk(o);
