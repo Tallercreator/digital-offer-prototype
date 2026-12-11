@@ -1209,7 +1209,7 @@ function render() {
   if (!canEditPosition()) S.positionMenu = null;
   const t = document.createElement('div'); t.id = 'root'; t.innerHTML = view(); const had = !!$('.dlg'); if (!had && S.modal) lastFocus = document.activeElement;
   morph($('#root'), t); const dlg = $('.dlg');
-  if (dlg && !had) (dlg.querySelector('textarea') || dlg.querySelector('.acts .btn') || dlg.querySelector('.x')).focus();
+  if (dlg && !had) (S.modal.k === 'preview' ? dlg.querySelector('.x') : dlg.querySelector('textarea') || dlg.querySelector('.acts .btn') || dlg.querySelector('.x')).focus();
   if (!dlg && had && lastFocus && document.contains(lastFocus)) lastFocus.focus();
   const sw = $('.steps'), sc = $('.st.cur'); if (sw && sc) { const k = sc.offsetLeft + '/' + S.role; if (sw.dataset.at !== k) { sw.dataset.at = k; sw.scrollLeft = sc.offsetLeft - sw.offsetLeft - sw.clientWidth / 2 + sc.clientWidth / 2; } }
   document.body.style.overflow = dlg ? 'hidden' : ''; hash();
