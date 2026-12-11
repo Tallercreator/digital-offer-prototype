@@ -1047,7 +1047,8 @@ function seesOffer(role) {
 }
 function mine(o, role) {
   if (openAsk(o)) return role === 'hrbp' ? `<div class="mine">${commentMessage(openAsk(o).from, openAsk(o).text, {date:openAsk(o).d})}</div>` : '';
-  if (role === 'benefits') return '<div class="note">Проверь условия и пакет льгот. Все поля доступны только для просмотра.</div>';
+  if (role === 'hradmin') return '<div class="note">Проверь документы кандидата и укажи северную надбавку.</div>';
+  if (role === 'benefits') return '<div class="note">Скорректируй пакет льгот по позиции</div>';
   if (role === 'hrbp') return `<div class="mine">${F('priv','Приватный комментарий для C&amp;B от HR BP', `<textarea class="inp s" id="i-priv" data-o="priv">${esc(o.priv)}</textarea>`, {hint:'Необязательно. Увидят только C&amp;B Ресурсы и C&amp;B Мотивация'})}</div>`;
   if (role === 'cbm') { const w = cbmWhy(o); return `<div class="mine"><h3>Почему оффер у тебя ${mk('Q18')}</h3><p>${esc(w.join(', '))}</p></div>`; }
   return '';
