@@ -1063,11 +1063,11 @@ function apprScreen({nested = false} = {}) {
   if (!seesOffer(role)) return `<section class="card empty"><b>Офферов на согласовании нет</b>Здесь появится оффер, когда дойдёт твоя очередь в маршруте.</section>`;
   const a = active(last), q = openAsk(last), my = (a && a.r === role && !q) || (q && role === 'hrbp'), idx = last.stages.findIndex(s => s.r === role), isLast = o === last;
   const commentBelow = my && isLast && role === 'hrbp' && !q;
-  const readOnlyHint = ['upper','smt1','smt','cbr','cbm'].includes(role);
+  const readOnlyHint = ['hrbp','smt1','smt','cbr','cbm'].includes(role);
   const due = q && role === 'hrbp' ? q.due : a && a.r === role ? a.due : null, di = o.base ? read(o, role, {only:true}) : '';
   const ver = S.offers.length > 1 ? `<div class="vers">${S.offers.map((x, i) => `<button data-a="ver" data-v="${i}" aria-pressed="${x === o}">Оффер версия ${x.v}</button>`).join('')}</div>` : '';
   return `${nested ? '' : approverRequest(due)}
-  <section class="card view-card">${ver}${nested ? '' : `<h2>${candidateTitle()}</h2>`}${!readOnlyHint && (role === 'upper' || (role === 'smt' && idx < 0) || (idx < 0 && !q)) ? `<div class="note">Оффер доступен для просмотра, решение не требуется. ${mk('Q24')}</div>` : ''}<div class="view-content">
+  <section class="card view-card">${ver}${nested ? '' : `<h2>${candidateTitle()}</h2>`}${role !== 'upper' && !readOnlyHint && ((role === 'smt' && idx < 0) || (idx < 0 && !q)) ? `<div class="note">Оффер доступен для просмотра, решение не требуется. ${mk('Q24')}</div>` : ''}<div class="view-content">
   ${readOnlyHint ? '<div class="note">Проверь условия оффера. Все поля доступны только для просмотра.</div>' : ''}
   ${my && isLast && !commentBelow && !q ? mine(o, role) : ''}${isLast && di ? `<div class="note p"><b>Что изменилось относительно ${esc(o.baseT)} ${mk('Q09')}</b><div style="display:flex;flex-direction:column;gap:16px;margin-top:12px">${di}</div></div>` : ''}${qaHtml(o, role)}${read(o, role, {hidePrivate:commentBelow})}${commentBelow ? mine(o, role) : ''}</div>
   ${my && isLast ? `<div class="bar view-actions" role="group" aria-label="Действия по офферу"><div class="acts">${q ? '<button class="btn" data-a="m" data-v="answer">Ответить</button>' : `${['cbr','cbm'].includes(role) ? '<button class="btn t" data-a="m" data-v="ask">Отправить HR BP</button>' : ''}<button class="btn o" data-a="m" data-v="back">Вернуть на доработку</button><button class="btn" data-a="approve">Согласовать</button>`}</div></div>` : ''}</section>
