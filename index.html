@@ -164,13 +164,27 @@ const CITIES = {'Москва':[0,0],'Тверь':[0,0],'Омск':[15,0],'Но�
 const PLACES = {'Москва':['КЦ','Метрополис','Прочее'],'Тверь':['ДО Тверь','ОЦ Тверь','Прочее']};
 const DICT = {
   format:['Офис','Периодическая удаленная работа (гибрид)','Постоянная удаленная работа'],
-  mode:['Нормированный рабочий день','Ненормированный рабочий день','Суммированный рабочий день'],
+  mode:['Нормированный рабочий день','Ненормированный рабочий день'],
   guarWhy:['Гарант новичка (поддержка нового сотрудника на период адаптации до момента выхода на выполнение норматива по качеству обслуживания)','Гарант новичка (поддержка нового сотрудника на период адаптации)','Иное'],
   guarPer:['1 месяц','2 месяца','3 месяца','6 месяцев','Иное'],
   probation:['Без испытательного срока','2 недели','3 месяца','6 месяцев'],
   empl:['Основное место работы','Внешнее совместительство','Внутреннее совместительство'],
   sched:['С 09-00 до 18-00 (пятница до 16-45), перерыв 45 минут, выходные суббота-воскресенье (40 часов)','С 08-00 до 17-00 (пятница до 15-45), перерыв 45 минут, выходные суббота-воскресенье (40 часов)','С 08-30 до 17-30 (пятница до 16-15), перерыв 45 минут, выходные суббота-воскресенье (40 часов)','С 10-00 до 19-00 (пятница до 17-45), перерыв 45 минут, выходные суббота-воскресенье (40 часов)','С 09-00 до 18-00, перерыв 1 час, выходные суббота-воскресенье (40 часов)','С 09-00 до 16-00, перерыв 1 час, выходные суббота-воскресенье (30 часов)','С 09-00 до 13-00, без перерыва, выходные суббота-воскресенье (20 часов)','С 14-00 до 18-00, без перерыва, выходные суббота-воскресенье (20 часов)','С 09-00 до 11-00 (двухдневная рабочая неделя (понедельник, среда)), без перерыва (0,1 ставки)','Иной'],
   days:['1 день','3 дня','5 дней','7 дней','10 дней'],
+};
+// Демонстрационные данные 1С HR по идентификатору позиции.
+// Режим и отпуск приходят отдельно от выбора рекрутера.
+const BASE_LEAVE = '28 дней основного оплачиваемого отпуска';
+const EXTENDED_LEAVE = BASE_LEAVE + ' + 3 дня за ненормированный рабочий день';
+const HR_CONDITIONS = {
+  p1:{mode:DICT.mode[1],vac:EXTENDED_LEAVE},
+  p2:{mode:DICT.mode[1],vac:EXTENDED_LEAVE},
+  p3:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p4:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p5:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p6:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p7:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p8:{mode:DICT.mode[1],vac:EXTENDED_LEAVE},
 };
 const MENTORS = ['Правосудова Анастасия Валерьевна — Главный эксперт','Климов Артём Николаевич — Ведущий эксперт','Жданова Полина Игоревна — Руководитель группы','Фомин Илья Романович — Главный специалист'];
 const DUTIES = `1. Сбор и анализ требований: интервью с заказчиками, формулирование функциональных и нефункциональных требований.
@@ -295,6 +309,13 @@ const Interview = {
     if(this.error){document.getElementById('root').innerHTML=`<main class="interview-error"><h1>Не удалось открыть интервью</h1><p>${esc(this.error)}</p></main>`;return;}
     let saved;try{const text=localStorage.getItem(this.key);if(text)saved=JSON.parse(text);}catch{this.storageError=true;}
     const restored=this.validSaved(saved);
+    // Сохраняем старый выбор учёта и в копиях для сравнения версий.
+    const migrate = f => {
+      if(!f)return;
+      if(typeof f.summedTime!=='boolean') f.summedTime=f.mode==='Суммированный рабочий день';
+      delete f.mode;
+    };
+
     if(restored){this.entries=saved.entries;this.baseTime=saved.baseTime;}
     else{const day=new Date();day.setHours(11,40,0,0);this.baseTime=+day;this.entries={};}
     this.preparing=true;
@@ -308,7 +329,15 @@ const Interview = {
       if(!['c1','c2'].includes(entry.open))entry.open=null;
       if(entry.open)entry.active=entry.open;
       this.syncRequest(entry,entry.state.req);
-      for(const person of this.people(entry)){if(!person.state.req.temp){for(const offer of person.state.offers)if(['forming','rework'].includes(offer.status))offer.f.ctype='Бессрочный';if(person.state.edit)person.state.edit.ctype='Бессрочный';}person.state.panel=false;person.state.marks=false;person.state.role=this.role;person.state.toast=null;person.state.positionMenu=null;}
+      for(const {state} of this.people(entry)){
+        for(const offer of state.offers){
+          migrate(offer.f);migrate(offer.base?.f);migrate(offer.sent?.f);
+          if(!state.req.temp && ['forming','rework'].includes(offer.status))offer.f.ctype='Бессрочный';
+        }
+        migrate(state.edit);
+        if(!state.req.temp && state.edit)state.edit.ctype='Бессрочный';
+        state.panel=false;state.marks=false;state.role=this.role;state.toast=null;state.positionMenu=null;
+      }
     }
     this.preparing=false;clearTimeout(toast.h);
     const requested=location.hash.slice(1).split('/')[0];this.selected=Object.hasOwn(this.entries,requested)?requested:restored?saved.selected:Object.keys(this.entries)[0];
@@ -333,7 +362,7 @@ const Interview = {
     if(this.role==='benefits') { o.f.needCorr=true;o.f.corr='Проверьте возможность включить ДМС со стоматологией с первого месяца работы. Требуется подтверждение условий пакета.'; }
     if(this.role==='cbm' || state==='question-cbm') { o.f.guar=true;o.f.guarSum=preset==='mass'?'10000':'20000';o.f.guarWhy=DICT.guarWhy[0]; }
     if(this.role==='rec') {
-      if(state==='forming') { o.f.salary='';o.f.place='';o.f.comment=''; }
+      if(state==='forming') { o.f.summedTime=false;o.f.salary='';o.f.place='';o.f.comment=''; }
       else {
         send();
         if(state==='rework') { this.walk('mgr');S.role='mgr';giveBack(preset==='mass'?'Кандидат просит пять дней на ответ. Уточни срок и добавь пояснение для согласующих.':'Уточни формат работы: для этой позиции согласована постоянная удалённая работа. Обнови график на 5/2.'); }
@@ -432,8 +461,7 @@ const Interview = {
     }).join('');
   },
   canEdit(el) {
-    if(['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o))return false;
-    if(el.dataset.f==='ctype' && !S.req.temp)return false;
+    if(lockedOfferField(el))return false;
     if(this.preparing)return true;
     if(el.isConnected===false)return false;
     const o=cur(),current=vw()===o;

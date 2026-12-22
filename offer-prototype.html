@@ -159,13 +159,27 @@ const CITIES = {'Москва':[0,0],'Тверь':[0,0],'Омск':[15,0],'Но�
 const PLACES = {'Москва':['КЦ','Метрополис','Прочее'],'Тверь':['ДО Тверь','ОЦ Тверь','Прочее']};
 const DICT = {
   format:['Офис','Периодическая удаленная работа (гибрид)','Постоянная удаленная работа'],
-  mode:['Нормированный рабочий день','Ненормированный рабочий день','Суммированный рабочий день'],
+  mode:['Нормированный рабочий день','Ненормированный рабочий день'],
   guarWhy:['Гарант новичка (поддержка нового сотрудника на период адаптации до момента выхода на выполнение норматива по качеству обслуживания)','Гарант новичка (поддержка нового сотрудника на период адаптации)','Иное'],
   guarPer:['1 месяц','2 месяца','3 месяца','6 месяцев','Иное'],
   probation:['Без испытательного срока','2 недели','3 месяца','6 месяцев'],
   empl:['Основное место работы','Внешнее совместительство','Внутреннее совместительство'],
   sched:['С 09-00 до 18-00 (пятница до 16-45), перерыв 45 минут, выходные суббота-воскресенье (40 часов)','С 08-00 до 17-00 (пятница до 15-45), перерыв 45 минут, выходные суббота-воскресенье (40 часов)','С 08-30 до 17-30 (пятница до 16-15), перерыв 45 минут, выходные суббота-воскресенье (40 часов)','С 10-00 до 19-00 (пятница до 17-45), перерыв 45 минут, выходные суббота-воскресенье (40 часов)','С 09-00 до 18-00, перерыв 1 час, выходные суббота-воскресенье (40 часов)','С 09-00 до 16-00, перерыв 1 час, выходные суббота-воскресенье (30 часов)','С 09-00 до 13-00, без перерыва, выходные суббота-воскресенье (20 часов)','С 14-00 до 18-00, без перерыва, выходные суббота-воскресенье (20 часов)','С 09-00 до 11-00 (двухдневная рабочая неделя (понедельник, среда)), без перерыва (0,1 ставки)','Иной'],
   days:['1 день','3 дня','5 дней','7 дней','10 дней'],
+};
+// Демонстрационные данные 1С HR по идентификатору позиции.
+// Режим и отпуск приходят отдельно от выбора рекрутера.
+const BASE_LEAVE = '28 дней основного оплачиваемого отпуска';
+const EXTENDED_LEAVE = BASE_LEAVE + ' + 3 дня за ненормированный рабочий день';
+const HR_CONDITIONS = {
+  p1:{mode:DICT.mode[1],vac:EXTENDED_LEAVE},
+  p2:{mode:DICT.mode[1],vac:EXTENDED_LEAVE},
+  p3:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p4:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p5:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p6:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p7:{mode:DICT.mode[0],vac:BASE_LEAVE},
+  p8:{mode:DICT.mode[1],vac:EXTENDED_LEAVE},
 };
 const MENTORS = ['Правосудова Анастасия Валерьевна — Главный эксперт','Климов Артём Николаевич — Ведущий эксперт','Жданова Полина Игоревна — Руководитель группы','Фомин Илья Романович — Главный специалист'];
 const DUTIES = `1. Сбор и анализ требований: интервью с заказчиками, формулирование функциональных и нефункциональных требований.
@@ -290,6 +304,13 @@ const Interview = {
     if(this.error){document.getElementById('root').innerHTML=`<main class="interview-error"><h1>Не удалось открыть интервью</h1><p>${esc(this.error)}</p></main>`;return;}
     let saved;try{const text=localStorage.getItem(this.key);if(text)saved=JSON.parse(text);}catch{this.storageError=true;}
     const restored=this.validSaved(saved);
+    // Сохраняем старый выбор учёта и в копиях для сравнения версий.
+    const migrate = f => {
+      if(!f)return;
+      if(typeof f.summedTime!=='boolean') f.summedTime=f.mode==='Суммированный рабочий день';
+      delete f.mode;
+    };
+
     if(restored){this.entries=saved.entries;this.baseTime=saved.baseTime;}
     else{const day=new Date();day.setHours(11,40,0,0);this.baseTime=+day;this.entries={};}
     this.preparing=true;
@@ -303,7 +324,15 @@ const Interview = {
       if(!['c1','c2'].includes(entry.open))entry.open=null;
       if(entry.open)entry.active=entry.open;
       this.syncRequest(entry,entry.state.req);
-      for(const person of this.people(entry)){if(!person.state.req.temp){for(const offer of person.state.offers)if(['forming','rework'].includes(offer.status))offer.f.ctype='Бессрочный';if(person.state.edit)person.state.edit.ctype='Бессрочный';}person.state.panel=false;person.state.marks=false;person.state.role=this.role;person.state.toast=null;person.state.positionMenu=null;}
+      for(const {state} of this.people(entry)){
+        for(const offer of state.offers){
+          migrate(offer.f);migrate(offer.base?.f);migrate(offer.sent?.f);
+          if(!state.req.temp && ['forming','rework'].includes(offer.status))offer.f.ctype='Бессрочный';
+        }
+        migrate(state.edit);
+        if(!state.req.temp && state.edit)state.edit.ctype='Бессрочный';
+        state.panel=false;state.marks=false;state.role=this.role;state.toast=null;state.positionMenu=null;
+      }
     }
     this.preparing=false;clearTimeout(toast.h);
     const requested=location.hash.slice(1).split('/')[0];this.selected=Object.hasOwn(this.entries,requested)?requested:restored?saved.selected:Object.keys(this.entries)[0];
@@ -328,7 +357,7 @@ const Interview = {
     if(this.role==='benefits') { o.f.needCorr=true;o.f.corr='Проверьте возможность включить ДМС со стоматологией с первого месяца работы. Требуется подтверждение условий пакета.'; }
     if(this.role==='cbm' || state==='question-cbm') { o.f.guar=true;o.f.guarSum=preset==='mass'?'10000':'20000';o.f.guarWhy=DICT.guarWhy[0]; }
     if(this.role==='rec') {
-      if(state==='forming') { o.f.salary='';o.f.place='';o.f.comment=''; }
+      if(state==='forming') { o.f.summedTime=false;o.f.salary='';o.f.place='';o.f.comment=''; }
       else {
         send();
         if(state==='rework') { this.walk('mgr');S.role='mgr';giveBack(preset==='mass'?'Кандидат просит пять дней на ответ. Уточни срок и добавь пояснение для согласующих.':'Уточни формат работы: для этой позиции согласована постоянная удалённая работа. Обнови график на 5/2.'); }
@@ -427,8 +456,7 @@ const Interview = {
     }).join('');
   },
   canEdit(el) {
-    if(['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o))return false;
-    if(el.dataset.f==='ctype' && !S.req.temp)return false;
+    if(lockedOfferField(el))return false;
     if(this.preparing)return true;
     if(el.isConnected===false)return false;
     const o=cur(),current=vw()===o;
@@ -509,7 +537,7 @@ const mk = (...qs) => S.marks ? qs.map(q => `<a class="mark" target="_blank" rel
 /* ---------- модель ---------- */
 function initFields(r) {
   const A = DEPS[r.dep].pos[r.pos].agile;
-  return {dep:r.dep,pos:r.pos,adep:A?AGILE.dep[0]:'',arole:A?AGILE.role[0]:'',apos:A?AGILE.pos[0]:'',city:r.city === 'Все города' ? '' : r.city,place:'',placeOther:'',format:r.city==='Омск'?DICT.format[2]:'Офис',mode:r.smtPosition?DICT.mode[1]:DICT.mode[0],salary:'',scans:[],
+  return {dep:r.dep,pos:r.pos,adep:A?AGILE.dep[0]:'',arole:A?AGILE.role[0]:'',apos:A?AGILE.pos[0]:'',city:r.city === 'Все города' ? '' : r.city,place:'',placeOther:'',format:r.city==='Омск'?DICT.format[2]:'Офис',summedTime:false,salary:'',scans:[],
     guar:false,guarWhy:DICT.guarWhy[0],guarWhyOther:'',guarSum:'',guarPer:'3 месяца',guarPerOther:'',admin:false,adminSum:'',bonus:r.mass?'':'15% квартальная',probation:'3 месяца',goals:'',
     ctype:r.temp==='project'?'Срочный':'Бессрочный',cend:'',empl:DICT.empl[0],sched:DICT.sched[0],schedOther:'',duties:r.duties,mentor:false,mentorName:MENTORS[0],days:'3 дня',comment:'',needCorr:false,corr:'',reqHRBP:true,reqMgr:true};
 }
@@ -536,16 +564,16 @@ function syncCity(f) { f.place = ''; f.placeOther = ''; if (workCity(f) === 'О�
 const P = f => knownPosition(f) || {t:f.pos, g:null, code:'', agile:!!(f.adep || f.arole || f.apos), rated:0};
 const positionText = (k, f) => k === 'dep' ? DEPS[f.dep]?.t || f.dep : k === 'pos' ? P(f).t : f[k];
 const POSITION_LABELS = {dep:'Подразделение',pos:'Должность',adep:'Подразделение Agile',arole:'Agile роль',apos:'Agile должность'};
-const canEditPosition = () => cur() && S.role === 'rec' && !S.edit && ['forming','rework'].includes(cur().status);
+const canEditDraft = () => cur() && !cur().conf && cur() === vw() && S.role === 'rec' && !S.edit && ['forming','rework'].includes(cur().status);
 const positionSuggestions = (k, f) => k === 'dep' ? Object.values(DEPS).map(x => x.t) : k === 'pos' ? Object.values(positions(f)).map(x => x.t) : AGILE[{adep:'dep',arole:'role',apos:'pos'}[k]] || [];
 const positionMatches = (k, f, query = '') => positionSuggestions(k, f).filter(value => value.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru')));
 function openPosition(k, toggle = false) {
-  if (!canEditPosition()) return;
+  if (!canEditDraft()) return;
   S.positionMenu = toggle && S.positionMenu?.k === k ? null : {k, query:'', index:-1};
   render(); $('#i-' + k)?.focus();
 }
 function choosePosition(k, index) {
-  if (!canEditPosition() || S.positionMenu?.k !== k) return;
+  if (!canEditDraft() || S.positionMenu?.k !== k) return;
   const value = positionMatches(k, cur().f, S.positionMenu.query)[index];
   if (value == null) return;
   S.positionMenu = null; updatePosition(k, value); render();
@@ -553,7 +581,7 @@ function choosePosition(k, index) {
 }
 function updatePosition(k, value) {
   const o = cur();
-  if (!canEditPosition()) return;
+  if (!canEditDraft()) return;
   const f = o.f, text = value.trim(), options = k === 'dep' ? DEPS : k === 'pos' ? positions(f) : null;
   const match = options && Object.entries(options).find(([, item]) => item.t.toLocaleLowerCase('ru') === text.toLocaleLowerCase('ru'));
   const next = match ? match[0] : text;
@@ -600,14 +628,16 @@ const canEditNorth = o => o === cur() && vw() === o && S.role === 'hradmin' && a
 function northPreview(o) {
   return canEditNorth(o) && o.draftN !== undefined ? {...o, north:parseNorth(o.draftN), northCity:workCity(o.f)} : o;
 }
+const SUMMED_TIME_LABEL = 'Суммированный учёт рабочего времени';
+const hrConditions = f => knownPosition(f) ? HR_CONDITIONS[f.pos] : null;
 function D(o) {
-  const f = o.f, pi = P(f), c = CITIES[workCity(f)] || [0, 0];
+  const f = o.f, pi = P(f), hr = hrConditions(f), c = CITIES[workCity(f)] || [0, 0];
   const north = !!c[1], nv = o.north != null && o.northCity === workCity(f) ? o.north : null;
   const base = num(f.salary) + (f.guar ? num(f.guarSum) : 0) + (f.admin ? num(f.adminSum) : 0);
   const ok = num(f.salary) && (!f.guar || num(f.guarSum)) && (!f.admin || num(f.adminSum)) && (!north || nv != null);
   return {agile:!!pi.agile, grade:pi.g, rk:c[0], north, nv, needNorth:north && nv == null, base, total: ok ? Math.round(base * (1 + c[0] / 100 + (nv || 0) / 100)) : null,
     perm: ok ? Math.round((base - (f.guar ? num(f.guarSum) : 0)) * (1 + c[0] / 100 + (nv || 0) / 100)) : null,
-    vac: '28 основной оплачиваемый отпуск' + (pi.agile || pi.smt || f.mode === DICT.mode[1] ? ' + 3 дня за ненормированный рабочий день' : ''), mode: pi.agile || pi.smt ? DICT.mode[1] : f.mode,
+    vac: hr?.vac, mode: hr?.mode,
     code: o.code || pi.code, bens: effectiveBenefits(o)};
 }
 function cbmWhy(o) {
@@ -717,7 +747,7 @@ function confOffer(o) {
 
 const V = {
   dep:o=>positionText('dep', o.f),pos:o=>P(o.f).t,adep:o=>D(o).agile?o.f.adep:'',arole:o=>D(o).agile?o.f.arole:'',apos:o=>D(o).agile?o.f.apos:'',grade:o=>D(o).grade,code:o=>D(o).code,
-  city:o=>workCity(o.f),place:o=>o.f.place==='Прочее'&&o.f.placeOther?`Прочее: ${o.f.placeOther}`:o.f.place,format:o=>o.f.format,mode:o=>D(o).mode,sched:o=>o.f.sched==='Иной'?o.f.schedOther:o.f.sched,
+  city:o=>workCity(o.f),place:o=>o.f.place==='Прочее'&&o.f.placeOther?`Прочее: ${o.f.placeOther}`:o.f.place,format:o=>o.f.format,mode:o=>D(o).mode,summedTime:o=>o.f.summedTime ? 'Да' : 'Нет',sched:o=>o.f.sched==='Иной'?o.f.schedOther:o.f.sched,
   salary:o=>num(o.f.salary)?rub(num(o.f.salary)):'',rk:o=>D(o).rk?`${D(o).rk}%`:'',north:o=>D(o).north?(D(o).nv!=null?`${D(o).nv}%`:'Будет указана HR Admin в процессе согласования оффера.'):'',
   guar:o=>o.f.guar?`${rub(num(o.f.guarSum))}, ${o.f.guarPer==='Иное'?o.f.guarPerOther:o.f.guarPer}`:'',guarWhy:o=>o.f.guar?(o.f.guarWhy==='Иное'?o.f.guarWhyOther:o.f.guarWhy):'',admin:o=>o.f.admin?rub(num(o.f.adminSum)):'',
   total:o=>D(o).total!=null?rub(D(o).total):'Будет рассчитан после указания северной надбавки',bonus:o=>o.f.bonus,vac:o=>D(o).vac,
@@ -730,7 +760,7 @@ const reason = () => S.req.temp === 'project' ? 'Проект: Приказ № 
 const cend = o => contractType(o) !== 'Срочный' ? '' : S.req.temp === 'decree' ? 'До момента выхода на работу основного работника (Захарова Е. В.)' : o.f.cend ? o.f.cend.split('-').reverse().join('.') : '';
 const GROUPS = [
   ['Позиция',[['dep','Подразделение'],['pos','Должность'],['adep','Подразделение Agile'],['arole','Agile роль'],['apos','Agile должность'],['grade','Грейд'],['code','Код должности']]],
-  ['Место и режим',[['city','Город работы'],['place','Место работы'],['format','Формат работы'],['mode','Режим работы'],['sched','График работы']]],
+  ['Место и режим',[['city','Город работы'],['place','Место работы'],['format','Формат работы'],['mode','Режим работы'],['summedTime',SUMMED_TIME_LABEL],['sched','График работы']]],
   ['Доход',[['salary','Оклад (gross)'],['rk','Районный коэффициент'],['north','Северная надбавка'],['guar','Гарант новичка'],['guarWhy','Обоснование гаранта новичка'],['admin','Административная премия'],['total','Совокупный ежемесячный доход (gross)'],['bonus','Целевой бонус (%)'],['vac','Отпуск']]],
   ['Договор',[['probation','Испытательный срок'],['goals','Цели на испытательный срок'],['ctype','Тип договора'],['creason','Причина срочного трудового договора'],['cend','Дата окончания срочного трудового договора'],['empl','Вид занятости']]],
   ['Обязанности и наставник',[['duties','Обязанности кандидата'],['mentor','ФИО наставника']]],
@@ -855,7 +885,23 @@ function requestCompletionInfo() {
   return RO('Статус заявки','Исполнена') + RO('Дата исполнения',dt(completion.d)) + (visible && completion.text ? `<div class="f"><div class="lbl">Причина исполнения заявки</div>${commentMessage(completion.by,completion.text)}</div>` : '');
 }
 function sendCand() { const o = cur(); tick(); o.dl = +candDL(o); setSt(o, 'candidate'); log(o, ROLES.rec.p, 'Отправлен кандидату', `Ответ до 23:59 ${dd(o.dl)}`); if (o.f.duties !== S.req.duties) { S.req.duties = o.f.duties; log(o, 'Space', 'Обязанности в заявке на подбор заменены на актуальные'); } S.modal = null; toast('Оффер отправлен кандидату: e-mail и SMS'); goTop(); }
-function candAct(k) { const o = cur(); if (!o || o.status !== 'candidate') return; tick(); if (['declined','expired'].includes(k)) o.refusal = null; setSt(o, k); if (o.conf) confAct(k); const T = {accepted:'Кандидат принял оффер',declined:'Кандидат отклонил оффер',expired:'Кандидат не ответил в срок'}[k]; log(o, 'Кандидат', T); if (!o.conf) note('rec', T, candidateName()); if (k === 'accepted') log(o, '1С HR', 'Создан предприём (запись)'); S.role = 'rec'; toast(T); goTop(); }
+function candAct(k) {
+  const o = cur();
+  if (!o || o.status !== 'candidate') return;
+  tick();
+  if (['declined','expired'].includes(k)) o.refusal = null;
+  setSt(o, k);
+  if (o.conf) confAct(k);
+  const T = {accepted:'Кандидат принял оффер',declined:'Кандидат отклонил оффер',expired:'Кандидат не ответил в срок'}[k];
+  log(o, 'Кандидат', T);
+  if (!o.conf) note('rec', T, candidateName());
+  if (k === 'accepted') {
+    // В прототипе сохраняем данные для HR Admin локально, без вызова 1С.
+    if (!o.conf) o.prehireWork = {format:o.f.format, mode:hrConditions(o.f)?.mode ?? null, summedTime:o.f.summedTime};
+    log(o, '1С HR', 'Создан предприём (запись)');
+  }
+  S.role = 'rec'; toast(T); goTop();
+}
 function cancel() { const o = cur(); tick(); const done = new Set(o.stages.filter(s => s.st === 'done' || s.st === 'cur').map(s => s.r)); o.stages.forEach(s => { if (s.st === 'cur') s.st = 'wait'; }); setSt(o, 'cancelled'); log(o, 'E-staff', 'Отмена оффера'); [...done].forEach(r => note(r, 'Отмена оффера', 'Подробности смотри в заявке.')); toast(o.conf ? 'E-staff: «Отмена оффера»' : 'E-staff: «Отмена оффера». Прошедшие этапы уведомлены'); goTop(); }
 function deadlineBounds(o, mode) {
   const tomorrow = iso(addD(now(), 1)), afterDeadline = o?.dl ? iso(addD(o.dl, 1)) : tomorrow;
@@ -906,7 +952,7 @@ function refusalInfo(o) {
 }
 
 const goTop = () => { if (isInterview() && Interview.preparing) return; render(); scrollTo({top:0}); };
-function demoFill(o) { const f = o.f; f.salary = S.req.mass ? '62000' : '200000'; f.place = (PLACES[workCity(f)] || [''])[S.req.mass ? 1 : 1] || ''; if (D(o).north) f.scans = cl(DOCS); f.comment = 'Кандидат рассматривает ещё один оффер, просим согласовать в срок.'; }
+function demoFill(o) { const f = o.f; f.summedTime = !!S.req.mass; f.salary = S.req.mass ? '62000' : '200000'; f.place = (PLACES[workCity(f)] || [''])[S.req.mass ? 1 : 1] || ''; if (D(o).north) f.scans = cl(DOCS); f.comment = 'Кандидат рассматривает ещё один оффер, просим согласовать в срок.'; }
 function runTo(goal) {
   if (S.req.conf) return runConf(goal);
   reset(S.preset); const o = cur(); demoFill(o); if (goal === 'forming') { S.toast = null; return render(); }
@@ -963,7 +1009,9 @@ function form(o, only) {
   const pos = G('Позиция', E('dep','Подразделение', positionInput('dep', f, Object.values(DEPS).map(x => x.t)), {req:1,comparison:was('dep', r.dep)}) + E('pos','Должность', positionInput('pos', f, Object.values(positions(f)).map(x => x.t)), {req:1,comparison:was('pos', r.pos)}) +
     (showAgile ? E('adep','Подразделение Agile', positionInput('adep', f, AGILE.dep, d.agile), {req:d.agile}) + E('arole','Agile роль', positionInput('arole', f, AGILE.role, d.agile), {req:d.agile}) + E('apos','Agile должность', positionInput('apos', f, AGILE.pos, d.agile), {req:d.agile}) : '') + RO('Грейд', d.grade) + RO('Код должности', d.code, mk('Q16')));
   const place = G('Место и режим', E('city','Город работы', sel('city', f, Object.keys(CITIES), 'Выбери город'), {req:1,comparison:was('city', r.city)}) + (workCity(f) === 'Омск' ? '<div class="hint">В Омске нет офиса. Формат работы — постоянная удалённая работа.</div>' : '') + (PLACES[workCity(f)] ? F('place','Место работы', sel('place', f, PLACES[workCity(f)], 'Выбери место работы'), {req:1}) : '') + (PLACES[workCity(f)] && f.place === 'Прочее' ? F('placeOther','Прочее', inp('placeOther', f), {m:mk('Q31'),hint:'Например, адрес. Текст увидят согласующие и кандидат'}) : '') +
-    F('format','Формат работы', sel('format', f, availableFormats(f)), {req:1,comparison:was('format')}) + (d.agile || P(f).smt || only ? RO('Режим работы', d.mode) : F('mode','Режим работы', sel('mode', f, DICT.mode), {req:1})) + F('sched','График работы', sel('sched', f, DICT.sched), {req:1}) + (f.sched === 'Иной' ? F('schedOther','Опиши график', inp('schedOther', f), {req:1}) : ''));
+    F('format','Формат работы', sel('format', f, availableFormats(f)), {req:1,comparison:was('format')}) + RO('Режим работы', d.mode) +
+    (only ? RO(SUMMED_TIME_LABEL, V.summedTime(oo)) : chk('summedTime', f, SUMMED_TIME_LABEL)) +
+    F('sched','График работы', sel('sched', f, DICT.sched), {req:1}) + (f.sched === 'Иной' ? F('schedOther','Опиши график', inp('schedOther', f), {req:1}) : ''));
   const inc = G('Доход', E('salary','Оклад (gross)', money('salary', f), {req:1,comparison:was('salary')}) + RO('Районный коэффициент', d.rk ? `${d.rk}% (${rub(Math.round(d.base * d.rk / 100))})` : 'Не применяется', mk('Q05')) +
     (d.north ? RO('Северная надбавка', d.nv != null ? `${d.nv}%` : 'Будет указана HR Admin в процессе согласования оффера.', mk('Q06')) + (only ? '' : F('scans','Сканы документов кандидата', `<div class="drop" data-drop><input type="file" multiple accept=".pdf,.jpeg,.jpg,.png" aria-label="Загрузить сканы" id="i-scans"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJPVFAtaWNvbi0yNHgyNC1kb3dubG9hZCI+CjxwYXRoIGlkPSJWZWN0b3IiIGQ9Ik0xMi4wMDIgMC43NTA5NzdWMTUuNzUxTTE2LjUwMiAxMS4yNTFMMTIuMDAyIDE1Ljc1MUw3LjUwMjAxIDExLjI1MU0xNS43NTIgNC41SDE4QzE5LjY1NjkgNC41IDIxIDUuODQzMTUgMjEgNy41VjIwLjI1QzIxIDIxLjkwNjkgMTkuNjU2OSAyMy4yNSAxOCAyMy4yNUg2QzQuMzQzMTUgMjMuMjUgMyAyMS45MDY5IDMgMjAuMjVWNy41QzMgNS44NDMxNSA0LjM0MzE1IDQuNSA2IDQuNUg4LjI1IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2U9IiM1MzU2NUQiLz4KPC9nPgo8L3N2Zz4K" alt="" width="24" height="24"><span>Чтобы загрузить файлы, перетащи их сюда или <u>выбери в папке</u></span></div>`, {req:d.needNorth,m:mk('Q25'),tip:'Для расчета северной надбавки необходимо приложить сканы документов кандидата (все заполненные страницы):\n1) Паспорт\n2) Военный билет или приписное свидетельство (касается всех мужчин и женщин, если имеется)\n3) Трудовая книжка',hint:'Допустима загрузка не более 20 файлов, pdf, jpeg, png, размером до 40 Мб каждый'}) + files(f.scans, true) + (f.scans.length ? '' : '<button class="lnk" data-a="demoScans">Подставить примеры файлов</button>')) : '') +
     (only ? RO('Гарант новичка', V.guar(oo) || 'Нет') + RO('Административная премия', V.admin(oo) || 'Нет') : chk('guar', f, 'Гарант новичка') + (f.guar ? `<div class="nest">${F('guarWhy','Обоснование гаранта новичка', sel('guarWhy', f, DICT.guarWhy), {req:1})}${f.guarWhy === 'Иное' ? F('guarWhyOther','Опиши обоснование', inp('guarWhyOther', f), {req:1}) : ''}${F('guarSum','Сумма', money('guarSum', f), {req:1})}${F('guarPer','Период выплаты', sel('guarPer', f, DICT.guarPer), {req:1})}${f.guarPer === 'Иное' ? F('guarPerOther','Опиши период', inp('guarPerOther', f), {req:1}) : ''}</div>` : '') + chk('admin', f, 'Административная премия') + (f.admin ? `<div class="nest">${F('adminSum','Сумма', money('adminSum', f), {req:1})}</div>` : '')) +
@@ -997,7 +1045,7 @@ function read(o, role, {only, hidePrivate = false, hideFields = []} = {}) {
       if (k === 'duties' && role === 'mgr' && !only && canEditDuties(o)) return F('duties', DUTIES_LABEL, txt('duties', o.f, '', `required minlength="100" maxlength="100000" aria-required="true" aria-invalid="${!!S.errs.duties}" ${S.errs.duties ? 'aria-describedby="err-duties"' : ''}`), {req:1,action:dutiesResetButton(o),hint:`<span>От 100 символов. При необходимости уточни обязанности кандидата</span>${cnt('duties', o.f, 100000)}`});
       const v = V[k](displayed), b = o.base && role !== 'cand' ? V[k](o.base) : v;
       const ch = String(v ?? '') !== String(b ?? ''); if (ch) any = true;
-      if (['bonus','code'].includes(k) && !only && !v && !ch) return RO(l, v);
+      if (['bonus','code','mode','vac'].includes(k) && !only && !v && !ch) return RO(l, v);
       if ((!v && !ch) || (only && !ch)) return '';
       const label = k === 'duties' && ['mgr','rec'].includes(role) ? DUTIES_LABEL : role === 'benefits' && k === 'corr' ? 'Комментарий рекрутера по пакету льгот' : role === 'benefits' && k === 'comment' ? 'Комментарий рекрутера для согласующих' : l;
       const lab = `<div class="lbl">${esc(label)} ${k === 'priv' ? '<span class="chgtag">Видят только C&amp;B</span>' : ''}${k === 'corr' ? mk('Q03') : ''}</div>`;
@@ -1206,7 +1254,7 @@ let lastFocus = null;
 function render() {
   if (isInterview() && (Interview.preparing || Interview.error)) return;
   if (isInterview()) S.role = Interview.role;
-  if (!canEditPosition()) S.positionMenu = null;
+  if (!canEditDraft()) S.positionMenu = null;
   const t = document.createElement('div'); t.id = 'root'; t.innerHTML = view(); const had = !!$('.dlg'); if (!had && S.modal) lastFocus = document.activeElement;
   morph($('#root'), t); const dlg = $('.dlg');
   if (dlg && !had) (S.modal.k === 'preview' ? dlg.querySelector('.x') : dlg.querySelector('textarea') || dlg.querySelector('.acts .btn') || dlg.querySelector('.x')).focus();
@@ -1250,7 +1298,7 @@ document.addEventListener('focusout', e => {
 });
 document.addEventListener('keydown', e => {
   const k = e.target.dataset.position;
-  if (!k || !canEditPosition() || e.isComposing) return;
+  if (!k || !canEditDraft() || e.isComposing) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     const menu = S.positionMenu?.k === k ? S.positionMenu : {k, query:'', index:-1};
@@ -1265,14 +1313,20 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (S.modal) A.close(); else if (S.bell) A.bell(); } if (e.key === 'Tab' && S.modal) { const L = [...document.querySelectorAll('.dlg button,.dlg textarea,.dlg input,.dlg a,.dlg summary')].filter(x => !x.disabled); if (!L.length) return; const i = L.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); L[L.length - 1].focus(); } else if (!e.shiftKey && i === L.length - 1) { e.preventDefault(); L[0].focus(); } } });
 function upd(el) { const k = el.dataset.cnt || el.dataset.f || 'mc', c = document.querySelector(`[data-cnt="${k}"]`); if (c) c.textContent = `${el.value.length} / ${(+c.dataset.max).toLocaleString('ru-RU')}`; }
+function lockedOfferField(el) {
+  const {f, o} = el.dataset;
+  const readOnly = ['bonus','code','mode','vac'];
+  if (readOnly.includes(f) || readOnly.includes(o) || o === 'summedTime') return true;
+  if (f === 'summedTime') return el.type !== 'checkbox' || !canEditDraft();
+  return f === 'ctype' && !S.req.temp;
+}
 document.addEventListener('input', e => {
   const el = e.target, o = cur();
-  if (['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o)) return;
-  if (el.dataset.f === 'ctype' && !S.req.temp) return;
+  if (lockedOfferField(el)) return;
   if (isInterview() && !Interview.canEdit(el)) return;
   if (S.role === 'benefits' && !el.dataset.m) return;
   if (el.dataset.position) {
-    if (!canEditPosition()) return;
+    if (!canEditDraft()) return;
     S.positionMenu = {k:el.dataset.position, query:el.value, index:-1}; updatePosition(el.dataset.position, el.value); render(); return;
   }
 
@@ -1287,8 +1341,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const el = e.target, o = cur();
-  if (['bonus','code'].includes(el.dataset.f) || ['bonus','code'].includes(el.dataset.o)) return;
-  if (el.dataset.f === 'ctype' && !S.req.temp) return;
+  if (lockedOfferField(el)) return;
   if (isInterview() && !Interview.canEdit(el)) return;
   if (S.role === 'benefits' && !el.dataset.m) return;
   if (el.dataset.m && S.modal) { S.modal[el.dataset.m] = el.value; if (S.modal.err) { S.modal.err = null; render(); } return; }
